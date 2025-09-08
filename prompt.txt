@@ -1,0 +1,53 @@
+
+company data of role & requirements that they want -> model -> optional test
+input: parse resume + test data + company data -> list of topics
+list of topics -> make a roadmap, search in sites for relevent course 1 from each concept -> get the data
+pres
+
+resume parser
+test maker random question generator
+provide user a list of topics that they lack and a matching score that tells like u have 80% of the work
+topic -> web scrper on gov sites to find relevent courses get the link and give the links.
+
+
+use seleium for scraping data from the above sites, it should get input topics from the topic that are there for company requriements but not there in the resume. It should go the above sites, search for the reuqired topics, get the most relevnt course from each topic, that link should be added to the roadmap and given. for now make a text file for requirements for google. 
+
+
+
+You are building a Selenium-based scraper to fetch government courses for missing skills.
+Requirements:
+1. Input:
+   - A fixed list of Google-required skills: ["Python", "Scikit-learn", "ML", "DL", "Prolog Programming", "OOPS"]
+   - A fixed resume skill list: ["Python", "Scikit-learn", "ML", "DL"]
+2. Process:
+   - Find missing topics (difference between required and resume).
+   - For each missing topic, open Selenium and search the following sites:
+       a) https://bharatskills.gov.in/
+       b) https://www.skillindiadigital.gov.in/
+       c) https://swayam.gov.in/
+       d) https://www.ndl.gov.in/
+   - Perform a search using the topic name in the site’s search box.
+   - Fetch the first course link from the search results page.
+   - Save topic → course link into a roadmap.
+3. Output:
+   - Create a text file named `google_roadmap.txt`.
+   - Format should list missing skills with the found course links and suggested durations (hardcode Prolog = 12 weeks, OOPS = 4 weeks).
+   - Print "Roadmap generated successfully" at the end.
+
+Constraints:
+- Use Python with Selenium (Chrome WebDriver).
+- Add proper waits (WebDriverWait) to handle page loads.
+
+we are making this for the govermnet so first we need to generate proper synthetic data of the 11 companies and their 
+requirements. Candidates 10 people: nme, gender, tech_skills, soft_skills, qualifications, experience, lor, residence, 
+location_preference, Internships of 11 compaines: title, company, location, duration, skill_required, description, capacity.
+
+
+ok after it gives resume parsed and got skills, it should then do the scrpaing action based on the the skills required -
+ skills that the user has, so say that u dont have these set of skills and search those skills courses on the goverment 
+ sites and return the link and related info in the format that is already there, if not given the replace the box with NA
+
+
+formatting the roadmap
+getting relevent sites: for a topic get all relevent links, get associated relevence scores for them, put the top 2
+courses withe the most relevence read at max 3 cources form each topic in each site

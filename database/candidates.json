@@ -1,0 +1,212 @@
+[
+  {
+    "id": 1,
+    "name": "Priya Sharma",
+    "gender": "Female",
+    "technical_skills": {
+      "Python": "Advanced",
+      "Java": "Intermediate",
+      "Machine Learning": "Intermediate",
+      "SQL": "Advanced",
+      "React": "Beginner"
+    },
+    "soft_skills": ["Communication", "Teamwork", "Problem Solving", "Leadership"],
+    "qualifications": "B.Tech Computer Science Engineering",
+    "experience": 2,
+    "letters_of_recommendation": {
+      "lor": "Yes",
+      "from": "Professor Dr. Rajesh Kumar, IIT Delhi"
+    },
+    "residence": "Delhi, NCR",
+    "location_preference": "Delhi, Bangalore, Mumbai"
+  },
+  {
+    "id": 2,
+    "name": "Arjun Patel",
+    "gender": "Male",
+    "technical_skills": {
+      "C#": "Advanced",
+      "Azure": "Intermediate",
+      "SQL": "Advanced",
+      "Power BI": "Intermediate",
+      "JavaScript": "Beginner"
+    },
+    "soft_skills": ["Communication", "Analytical Thinking", "Time Management"],
+    "qualifications": "B.Tech Information Technology",
+    "experience": 1,
+    "letters_of_recommendation": {
+      "lor": "Yes",
+      "from": "Employer - Tech Solutions Pvt Ltd"
+    },
+    "residence": "Ahmedabad, Gujarat",
+    "location_preference": "Hyderabad, Pune, Bangalore"
+  },
+  {
+    "id": 3,
+    "name": "Sneha Reddy",
+    "gender": "Female",
+    "technical_skills": {
+      "AWS": "Intermediate",
+      "Java": "Advanced",
+      "Python": "Intermediate",
+      "DynamoDB": "Beginner",
+      "Machine Learning": "Advanced"
+    },
+    "soft_skills": ["Communication", "Teamwork", "Problem Solving", "Adaptability"],
+    "qualifications": "M.Tech Computer Science",
+    "experience": 3,
+    "letters_of_recommendation": {
+      "lor": "Yes",
+      "from": "Professor Dr. Lakshmi Nair, IISc Bangalore"
+    },
+    "residence": "Bangalore, Karnataka",
+    "location_preference": "Bangalore, Mumbai, Delhi"
+  },
+  {
+    "id": 4,
+    "name": "Rahul Singh",
+    "gender": "Male",
+    "technical_skills": {
+      "Swift": "Advanced",
+      "iOS Development": "Advanced",
+      "Xcode": "Intermediate",
+      "Core Data": "Intermediate",
+      "UI/UX Design": "Beginner"
+    },
+    "soft_skills": ["Communication", "Creativity", "Attention to Detail"],
+    "qualifications": "B.Tech Computer Science Engineering",
+    "experience": 0,
+    "letters_of_recommendation": {
+      "lor": "Yes",
+      "from": "Professor Dr. Meera Joshi, VIT Chennai"
+    },
+    "residence": "Chennai, Tamil Nadu",
+    "location_preference": "Mumbai, Delhi, Bangalore"
+  },
+  {
+    "id": 5,
+    "name": "Kavya Iyer",
+    "gender": "Female",
+    "technical_skills": {
+      "React": "Advanced",
+      "GraphQL": "Intermediate",
+      "PHP": "Beginner",
+      "Machine Learning": "Intermediate",
+      "Data Analysis": "Advanced"
+    },
+    "soft_skills": ["Communication", "Teamwork", "Problem Solving", "Leadership"],
+    "qualifications": "B.Tech + MBA (Dual Degree)",
+    "experience": 2,
+    "letters_of_recommendation": {
+      "lor": "Yes",
+      "from": "Professor Dr. Anil Gupta, IIM Ahmedabad"
+    },
+    "residence": "Kochi, Kerala",
+    "location_preference": "Delhi, Mumbai, Bangalore"
+  },
+  {
+    "id": 6,
+    "name": "Vikram Kumar",
+    "gender": "Male",
+    "technical_skills": {
+      "Java": "Advanced",
+      "Spring Boot": "Advanced",
+      "Microservices": "Intermediate",
+      "Kafka": "Intermediate",
+      "Data Engineering": "Beginner"
+    },
+    "soft_skills": ["Communication", "Analytical Thinking", "Time Management"],
+    "qualifications": "B.Tech Computer Science Engineering",
+    "experience": 1,
+    "letters_of_recommendation": {
+      "lor": "Yes",
+      "from": "Employer - DataTech Solutions"
+    },
+    "residence": "Pune, Maharashtra",
+    "location_preference": "Mumbai, Pune, Bangalore"
+  },
+  {
+    "id": 7,
+    "name": "Ananya Das",
+    "gender": "Female",
+    "technical_skills": {
+      "Python": "Advanced",
+      "C++": "Intermediate",
+      "Computer Vision": "Advanced",
+      "Machine Learning": "Advanced",
+      "Robotics": "Beginner"
+    },
+    "soft_skills": ["Communication", "Problem Solving", "Innovation", "Research"],
+    "qualifications": "M.Tech Robotics Engineering",
+    "experience": 2,
+    "letters_of_recommendation": {
+      "lor": "Yes",
+      "from": "Professor Dr. Suresh Rao, IIT Bombay"
+    },
+    "residence": "Kolkata, West Bengal",
+    "location_preference": "Pune, Bangalore, Mumbai"
+  },
+  {
+    "id": 8,
+    "name": "Rohan Agarwal",
+    "gender": "Male",
+    "technical_skills": {
+      "Python": "Advanced",
+      "Go": "Intermediate",
+      "Kubernetes": "Intermediate",
+      "PostgreSQL": "Advanced",
+      "Data Science": "Advanced"
+    },
+    "soft_skills": ["Communication", "Teamwork", "Analytical Thinking"],
+    "qualifications": "B.Tech Computer Science Engineering",
+    "experience": 3,
+    "letters_of_recommendation": {
+      "lor": "Yes",
+      "from": "Employer - CloudTech Innovations"
+    },
+    "residence": "Indore, Madhya Pradesh",
+    "location_preference": "Bangalore, Delhi, Mumbai"
+  },
+  {
+    "id": 9,
+    "name": "Isha Gupta",
+    "gender": "Female",
+    "technical_skills": {
+      "Ruby on Rails": "Advanced",
+      "React": "Advanced",
+      "GraphQL": "Intermediate",
+      "MySQL": "Advanced",
+      "Product Management": "Intermediate"
+    },
+    "soft_skills": ["Communication", "Leadership", "Strategic Thinking", "User Empathy"],
+    "qualifications": "B.Tech + MBA (Dual Degree)",
+    "experience": 2,
+    "letters_of_recommendation": {
+      "lor": "Yes",
+      "from": "Professor Dr. Neha Sharma, IIM Bangalore"
+    },
+    "residence": "Jaipur, Rajasthan",
+    "location_preference": "Gurgaon, Delhi, Mumbai"
+  },
+  {
+    "id": 10,
+    "name": "Aditya Verma",
+    "gender": "Male",
+    "technical_skills": {
+      "Python": "Advanced",
+      "Java": "Intermediate",
+      "Kafka": "Intermediate",
+      "Machine Learning": "Advanced",
+      "Data Analysis": "Advanced"
+    },
+    "soft_skills": ["Communication", "Problem Solving", "Research", "Innovation"],
+    "qualifications": "M.Tech Data Science",
+    "experience": 1,
+    "letters_of_recommendation": {
+      "lor": "Yes",
+      "from": "Professor Dr. Ravi Mishra, IIT Kanpur"
+    },
+    "residence": "Lucknow, Uttar Pradesh",
+    "location_preference": "Mumbai, Bangalore, Delhi"
+  }
+]

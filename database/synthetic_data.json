@@ -1,0 +1,438 @@
+{
+  "companies": [
+    {
+      "id": 1,
+      "company_name": "Google",
+      "sector": "Technology",
+      "industry": "Internet Services",
+      "core_technologies": ["Python", "Java", "Go", "Kubernetes", "TensorFlow", "BigQuery"],
+      "internship_requirements": ["Python", "Scikit-learn", "Deep Learning", "Prolog Programming", "OOPS"],
+      "location": "Bangalore, Karnataka",
+      "contact_email": "internships@google.com"
+    },
+    {
+      "id": 2,
+      "company_name": "Microsoft",
+      "sector": "Technology",
+      "industry": "Software Development",
+      "core_technologies": ["C#", "Azure", "Power BI", "Office 365", "Visual Studio"],
+      "internship_requirements": ["C#", "Azure", "SQL", "Power BI", "JavaScript"],
+      "location": "Hyderabad, Telangana",
+      "contact_email": "careers@microsoft.com"
+    },
+    {
+      "id": 3,
+      "company_name": "Amazon",
+      "sector": "Technology",
+      "industry": "E-commerce & Cloud",
+      "core_technologies": ["AWS", "Java", "Python", "DynamoDB", "Lambda", "S3"],
+      "internship_requirements": ["AWS", "Java", "Python", "DynamoDB", "Machine Learning"],
+      "location": "Bangalore, Karnataka",
+      "contact_email": "student-programs@amazon.com"
+    },
+    {
+      "id": 4,
+      "company_name": "Apple",
+      "sector": "Technology",
+      "industry": "Consumer Electronics",
+      "core_technologies": ["Swift", "iOS", "macOS", "Xcode", "Core Data"],
+      "internship_requirements": ["Swift", "iOS Development", "Xcode", "Core Data", "UI/UX Design"],
+      "location": "Mumbai, Maharashtra",
+      "contact_email": "internships@apple.com"
+    },
+    {
+      "id": 5,
+      "company_name": "Meta",
+      "sector": "Technology",
+      "industry": "Social Media",
+      "core_technologies": ["React", "GraphQL", "PHP", "Hack", "PyTorch"],
+      "internship_requirements": ["React", "GraphQL", "PHP", "Machine Learning", "Data Analysis"],
+      "location": "Delhi, NCR",
+      "contact_email": "university@meta.com"
+    },
+    {
+      "id": 6,
+      "company_name": "Netflix",
+      "sector": "Technology",
+      "industry": "Streaming Services",
+      "core_technologies": ["Java", "Spring Boot", "Microservices", "Kafka", "Redis"],
+      "internship_requirements": ["Java", "Spring Boot", "Microservices", "Kafka", "Data Engineering"],
+      "location": "Mumbai, Maharashtra",
+      "contact_email": "internships@netflix.com"
+    },
+    {
+      "id": 7,
+      "company_name": "Tesla",
+      "sector": "Automotive",
+      "industry": "Electric Vehicles",
+      "core_technologies": ["Python", "C++", "Autopilot", "Computer Vision", "Robotics"],
+      "internship_requirements": ["Python", "C++", "Computer Vision", "Machine Learning", "Robotics"],
+      "location": "Pune, Maharashtra",
+      "contact_email": "internships@tesla.com"
+    },
+    {
+      "id": 8,
+      "company_name": "Uber",
+      "sector": "Technology",
+      "industry": "Transportation",
+      "core_technologies": ["Python", "Go", "Kubernetes", "PostgreSQL", "Redis"],
+      "internship_requirements": ["Python", "Go", "Kubernetes", "PostgreSQL", "Data Science"],
+      "location": "Bangalore, Karnataka",
+      "contact_email": "university@uber.com"
+    },
+    {
+      "id": 9,
+      "company_name": "Airbnb",
+      "sector": "Technology",
+      "industry": "Hospitality",
+      "core_technologies": ["Ruby on Rails", "React", "GraphQL", "MySQL", "Redis"],
+      "internship_requirements": ["Ruby on Rails", "React", "GraphQL", "MySQL", "Product Management"],
+      "location": "Gurgaon, Haryana",
+      "contact_email": "internships@airbnb.com"
+    },
+    {
+      "id": 10,
+      "company_name": "Spotify",
+      "sector": "Technology",
+      "industry": "Music Streaming",
+      "core_technologies": ["Python", "Java", "Kafka", "Cassandra", "Machine Learning"],
+      "internship_requirements": ["Python", "Java", "Kafka", "Machine Learning", "Data Analysis"],
+      "location": "Mumbai, Maharashtra",
+      "contact_email": "internships@spotify.com"
+    },
+    {
+      "id": 11,
+      "company_name": "Twitter",
+      "sector": "Technology",
+      "industry": "Social Media",
+      "core_technologies": ["Scala", "Java", "Kafka", "MySQL", "Redis"],
+      "internship_requirements": ["Scala", "Java", "Kafka", "MySQL", "Data Engineering"],
+      "location": "Bangalore, Karnataka",
+      "contact_email": "university@twitter.com"
+    }
+  ],
+  "candidates": [
+    {
+      "id": 1,
+      "name": "Priya Sharma",
+      "gender": "Female",
+      "technical_skills": {
+        "Python": "Advanced",
+        "Java": "Intermediate",
+        "Machine Learning": "Intermediate",
+        "SQL": "Advanced",
+        "React": "Beginner"
+      },
+      "soft_skills": ["Communication", "Teamwork", "Problem Solving", "Leadership"],
+      "qualifications": "B.Tech Computer Science Engineering",
+      "experience": 2,
+      "letters_of_recommendation": {
+        "lor": "Yes",
+        "from": "Professor Dr. Rajesh Kumar, IIT Delhi"
+      },
+      "residence": "Delhi, NCR",
+      "location_preference": "Delhi, Bangalore, Mumbai"
+    },
+    {
+      "id": 2,
+      "name": "Arjun Patel",
+      "gender": "Male",
+      "technical_skills": {
+        "C#": "Advanced",
+        "Azure": "Intermediate",
+        "SQL": "Advanced",
+        "Power BI": "Intermediate",
+        "JavaScript": "Beginner"
+      },
+      "soft_skills": ["Communication", "Analytical Thinking", "Time Management"],
+      "qualifications": "B.Tech Information Technology",
+      "experience": 1,
+      "letters_of_recommendation": {
+        "lor": "Yes",
+        "from": "Employer - Tech Solutions Pvt Ltd"
+      },
+      "residence": "Ahmedabad, Gujarat",
+      "location_preference": "Hyderabad, Pune, Bangalore"
+    },
+    {
+      "id": 3,
+      "name": "Sneha Reddy",
+      "gender": "Female",
+      "technical_skills": {
+        "AWS": "Intermediate",
+        "Java": "Advanced",
+        "Python": "Intermediate",
+        "DynamoDB": "Beginner",
+        "Machine Learning": "Advanced"
+      },
+      "soft_skills": ["Communication", "Teamwork", "Problem Solving", "Adaptability"],
+      "qualifications": "M.Tech Computer Science",
+      "experience": 3,
+      "letters_of_recommendation": {
+        "lor": "Yes",
+        "from": "Professor Dr. Lakshmi Nair, IISc Bangalore"
+      },
+      "residence": "Bangalore, Karnataka",
+      "location_preference": "Bangalore, Mumbai, Delhi"
+    },
+    {
+      "id": 4,
+      "name": "Rahul Singh",
+      "gender": "Male",
+      "technical_skills": {
+        "Swift": "Advanced",
+        "iOS Development": "Advanced",
+        "Xcode": "Intermediate",
+        "Core Data": "Intermediate",
+        "UI/UX Design": "Beginner"
+      },
+      "soft_skills": ["Communication", "Creativity", "Attention to Detail"],
+      "qualifications": "B.Tech Computer Science Engineering",
+      "experience": 0,
+      "letters_of_recommendation": {
+        "lor": "Yes",
+        "from": "Professor Dr. Meera Joshi, VIT Chennai"
+      },
+      "residence": "Chennai, Tamil Nadu",
+      "location_preference": "Mumbai, Delhi, Bangalore"
+    },
+    {
+      "id": 5,
+      "name": "Kavya Iyer",
+      "gender": "Female",
+      "technical_skills": {
+        "React": "Advanced",
+        "GraphQL": "Intermediate",
+        "PHP": "Beginner",
+        "Machine Learning": "Intermediate",
+        "Data Analysis": "Advanced"
+      },
+      "soft_skills": ["Communication", "Teamwork", "Problem Solving", "Leadership"],
+      "qualifications": "B.Tech + MBA (Dual Degree)",
+      "experience": 2,
+      "letters_of_recommendation": {
+        "lor": "Yes",
+        "from": "Professor Dr. Anil Gupta, IIM Ahmedabad"
+      },
+      "residence": "Kochi, Kerala",
+      "location_preference": "Delhi, Mumbai, Bangalore"
+    },
+    {
+      "id": 6,
+      "name": "Vikram Kumar",
+      "gender": "Male",
+      "technical_skills": {
+        "Java": "Advanced",
+        "Spring Boot": "Advanced",
+        "Microservices": "Intermediate",
+        "Kafka": "Intermediate",
+        "Data Engineering": "Beginner"
+      },
+      "soft_skills": ["Communication", "Analytical Thinking", "Time Management"],
+      "qualifications": "B.Tech Computer Science Engineering",
+      "experience": 1,
+      "letters_of_recommendation": {
+        "lor": "Yes",
+        "from": "Employer - DataTech Solutions"
+      },
+      "residence": "Pune, Maharashtra",
+      "location_preference": "Mumbai, Pune, Bangalore"
+    },
+    {
+      "id": 7,
+      "name": "Ananya Das",
+      "gender": "Female",
+      "technical_skills": {
+        "Python": "Advanced",
+        "C++": "Intermediate",
+        "Computer Vision": "Advanced",
+        "Machine Learning": "Advanced",
+        "Robotics": "Beginner"
+      },
+      "soft_skills": ["Communication", "Problem Solving", "Innovation", "Research"],
+      "qualifications": "M.Tech Robotics Engineering",
+      "experience": 2,
+      "letters_of_recommendation": {
+        "lor": "Yes",
+        "from": "Professor Dr. Suresh Rao, IIT Bombay"
+      },
+      "residence": "Kolkata, West Bengal",
+      "location_preference": "Pune, Bangalore, Mumbai"
+    },
+    {
+      "id": 8,
+      "name": "Rohan Agarwal",
+      "gender": "Male",
+      "technical_skills": {
+        "Python": "Advanced",
+        "Go": "Intermediate",
+        "Kubernetes": "Intermediate",
+        "PostgreSQL": "Advanced",
+        "Data Science": "Advanced"
+      },
+      "soft_skills": ["Communication", "Teamwork", "Analytical Thinking"],
+      "qualifications": "B.Tech Computer Science Engineering",
+      "experience": 3,
+      "letters_of_recommendation": {
+        "lor": "Yes",
+        "from": "Employer - CloudTech Innovations"
+      },
+      "residence": "Indore, Madhya Pradesh",
+      "location_preference": "Bangalore, Delhi, Mumbai"
+    },
+    {
+      "id": 9,
+      "name": "Isha Gupta",
+      "gender": "Female",
+      "technical_skills": {
+        "Ruby on Rails": "Advanced",
+        "React": "Advanced",
+        "GraphQL": "Intermediate",
+        "MySQL": "Advanced",
+        "Product Management": "Intermediate"
+      },
+      "soft_skills": ["Communication", "Leadership", "Strategic Thinking", "User Empathy"],
+      "qualifications": "B.Tech + MBA (Dual Degree)",
+      "experience": 2,
+      "letters_of_recommendation": {
+        "lor": "Yes",
+        "from": "Professor Dr. Neha Sharma, IIM Bangalore"
+      },
+      "residence": "Jaipur, Rajasthan",
+      "location_preference": "Gurgaon, Delhi, Mumbai"
+    },
+    {
+      "id": 10,
+      "name": "Aditya Verma",
+      "gender": "Male",
+      "technical_skills": {
+        "Python": "Advanced",
+        "Java": "Intermediate",
+        "Kafka": "Intermediate",
+        "Machine Learning": "Advanced",
+        "Data Analysis": "Advanced"
+      },
+      "soft_skills": ["Communication", "Problem Solving", "Research", "Innovation"],
+      "qualifications": "M.Tech Data Science",
+      "experience": 1,
+      "letters_of_recommendation": {
+        "lor": "Yes",
+        "from": "Professor Dr. Ravi Mishra, IIT Kanpur"
+      },
+      "residence": "Lucknow, Uttar Pradesh",
+      "location_preference": "Mumbai, Bangalore, Delhi"
+    }
+  ],
+  "internships": [
+    {
+      "id": 1,
+      "title": "AI/ML Engineering Intern",
+      "company": "Google",
+      "location": "Bangalore, Karnataka",
+      "duration": "12 weeks",
+      "skills_required": ["Python", "Scikit-learn", "Deep Learning", "Prolog Programming", "OOPS"],
+      "description": "Work on cutting-edge AI projects including machine learning model development, natural language processing, and computer vision applications. Collaborate with senior engineers on Google's core products.",
+      "capacity": 5
+    },
+    {
+      "id": 2,
+      "title": "Cloud Solutions Intern",
+      "company": "Microsoft",
+      "location": "Hyderabad, Telangana",
+      "duration": "10 weeks",
+      "skills_required": ["C#", "Azure", "SQL", "Power BI", "JavaScript"],
+      "description": "Develop cloud-based solutions using Microsoft Azure platform. Work on data visualization projects with Power BI and contribute to enterprise software development.",
+      "capacity": 4
+    },
+    {
+      "id": 3,
+      "title": "AWS Development Intern",
+      "company": "Amazon",
+      "location": "Bangalore, Karnataka",
+      "duration": "12 weeks",
+      "skills_required": ["AWS", "Java", "Python", "DynamoDB", "Machine Learning"],
+      "description": "Build scalable applications on AWS infrastructure. Work with DynamoDB for data storage and implement machine learning solutions for e-commerce optimization.",
+      "capacity": 6
+    },
+    {
+      "id": 4,
+      "title": "iOS Development Intern",
+      "company": "Apple",
+      "location": "Mumbai, Maharashtra",
+      "duration": "8 weeks",
+      "skills_required": ["Swift", "iOS Development", "Xcode", "Core Data", "UI/UX Design"],
+      "description": "Develop iOS applications using Swift and Xcode. Work on user interface design and data persistence using Core Data framework.",
+      "capacity": 3
+    },
+    {
+      "id": 5,
+      "title": "Frontend Development Intern",
+      "company": "Meta",
+      "location": "Delhi, NCR",
+      "duration": "10 weeks",
+      "skills_required": ["React", "GraphQL", "PHP", "Machine Learning", "Data Analysis"],
+      "description": "Build user interfaces for Meta's social media platforms. Work with GraphQL APIs and contribute to data analysis projects for user engagement optimization.",
+      "capacity": 4
+    },
+    {
+      "id": 6,
+      "title": "Backend Engineering Intern",
+      "company": "Netflix",
+      "location": "Mumbai, Maharashtra",
+      "duration": "12 weeks",
+      "skills_required": ["Java", "Spring Boot", "Microservices", "Kafka", "Data Engineering"],
+      "description": "Develop microservices architecture for streaming platform. Work with Kafka for real-time data processing and contribute to content recommendation systems.",
+      "capacity": 3
+    },
+    {
+      "id": 7,
+      "title": "Autonomous Systems Intern",
+      "company": "Tesla",
+      "location": "Pune, Maharashtra",
+      "duration": "16 weeks",
+      "skills_required": ["Python", "C++", "Computer Vision", "Machine Learning", "Robotics"],
+      "description": "Work on Tesla's autonomous driving technology. Develop computer vision algorithms and machine learning models for vehicle navigation and safety systems.",
+      "capacity": 2
+    },
+    {
+      "id": 8,
+      "title": "Data Science Intern",
+      "company": "Uber",
+      "location": "Bangalore, Karnataka",
+      "duration": "10 weeks",
+      "skills_required": ["Python", "Go", "Kubernetes", "PostgreSQL", "Data Science"],
+      "description": "Analyze transportation data to optimize ride-sharing algorithms. Work with Kubernetes for container orchestration and PostgreSQL for data management.",
+      "capacity": 4
+    },
+    {
+      "id": 9,
+      "title": "Product Development Intern",
+      "company": "Airbnb",
+      "location": "Gurgaon, Haryana",
+      "duration": "8 weeks",
+      "skills_required": ["Ruby on Rails", "React", "GraphQL", "MySQL", "Product Management"],
+      "description": "Develop features for Airbnb's hospitality platform. Work on both frontend and backend development while contributing to product strategy and user experience.",
+      "capacity": 3
+    },
+    {
+      "id": 10,
+      "title": "Music Analytics Intern",
+      "company": "Spotify",
+      "location": "Mumbai, Maharashtra",
+      "duration": "10 weeks",
+      "skills_required": ["Python", "Java", "Kafka", "Machine Learning", "Data Analysis"],
+      "description": "Develop music recommendation algorithms and analyze user listening patterns. Work with Kafka for real-time data streaming and machine learning for personalized playlists.",
+      "capacity": 3
+    },
+    {
+      "id": 11,
+      "title": "Social Media Analytics Intern",
+      "company": "Twitter",
+      "location": "Bangalore, Karnataka",
+      "duration": "12 weeks",
+      "skills_required": ["Scala", "Java", "Kafka", "MySQL", "Data Engineering"],
+      "description": "Build data pipelines for social media analytics. Work with Kafka for real-time tweet processing and MySQL for data storage and retrieval.",
+      "capacity": 4
+    }
+  ]
+}

@@ -1,0 +1,112 @@
+[
+  {
+    "id": 1,
+    "title": "AI/ML Engineering Intern",
+    "company": "Google",
+    "location": "Bangalore, Karnataka",
+    "duration": "12 weeks",
+    "skills_required": ["Python", "Scikit-learn", "Deep Learning", "Prolog Programming", "OOPS"],
+    "description": "Work on cutting-edge AI projects including machine learning model development, natural language processing, and computer vision applications. Collaborate with senior engineers on Google's core products.",
+    "capacity": 5
+  },
+  {
+    "id": 2,
+    "title": "Cloud Solutions Intern",
+    "company": "Microsoft",
+    "location": "Hyderabad, Telangana",
+    "duration": "10 weeks",
+    "skills_required": ["C#", "Azure", "SQL", "Power BI", "JavaScript"],
+    "description": "Develop cloud-based solutions using Microsoft Azure platform. Work on data visualization projects with Power BI and contribute to enterprise software development.",
+    "capacity": 4
+  },
+  {
+    "id": 3,
+    "title": "AWS Development Intern",
+    "company": "Amazon",
+    "location": "Bangalore, Karnataka",
+    "duration": "12 weeks",
+    "skills_required": ["AWS", "Java", "Python", "DynamoDB", "Machine Learning"],
+    "description": "Build scalable applications on AWS infrastructure. Work with DynamoDB for data storage and implement machine learning solutions for e-commerce optimization.",
+    "capacity": 6
+  },
+  {
+    "id": 4,
+    "title": "iOS Development Intern",
+    "company": "Apple",
+    "location": "Mumbai, Maharashtra",
+    "duration": "8 weeks",
+    "skills_required": ["Swift", "iOS Development", "Xcode", "Core Data", "UI/UX Design"],
+    "description": "Develop iOS applications using Swift and Xcode. Work on user interface design and data persistence using Core Data framework.",
+    "capacity": 3
+  },
+  {
+    "id": 5,
+    "title": "Frontend Development Intern",
+    "company": "Meta",
+    "location": "Delhi, NCR",
+    "duration": "10 weeks",
+    "skills_required": ["React", "GraphQL", "PHP", "Machine Learning", "Data Analysis"],
+    "description": "Build user interfaces for Meta's social media platforms. Work with GraphQL APIs and contribute to data analysis projects for user engagement optimization.",
+    "capacity": 4
+  },
+  {
+    "id": 6,
+    "title": "Backend Engineering Intern",
+    "company": "Netflix",
+    "location": "Mumbai, Maharashtra",
+    "duration": "12 weeks",
+    "skills_required": ["Java", "Spring Boot", "Microservices", "Kafka", "Data Engineering"],
+    "description": "Develop microservices architecture for streaming platform. Work with Kafka for real-time data processing and contribute to content recommendation systems.",
+    "capacity": 3
+  },
+  {
+    "id": 7,
+    "title": "Autonomous Systems Intern",
+    "company": "Tesla",
+    "location": "Pune, Maharashtra",
+    "duration": "16 weeks",
+    "skills_required": ["Python", "C++", "Computer Vision", "Machine Learning", "Robotics"],
+    "description": "Work on Tesla's autonomous driving technology. Develop computer vision algorithms and machine learning models for vehicle navigation and safety systems.",
+    "capacity": 2
+  },
+  {
+    "id": 8,
+    "title": "Data Science Intern",
+    "company": "Uber",
+    "location": "Bangalore, Karnataka",
+    "duration": "10 weeks",
+    "skills_required": ["Python", "Go", "Kubernetes", "PostgreSQL", "Data Science"],
+    "description": "Analyze transportation data to optimize ride-sharing algorithms. Work with Kubernetes for container orchestration and PostgreSQL for data management.",
+    "capacity": 4
+  },
+  {
+    "id": 9,
+    "title": "Product Development Intern",
+    "company": "Airbnb",
+    "location": "Gurgaon, Haryana",
+    "duration": "8 weeks",
+    "skills_required": ["Ruby on Rails", "React", "GraphQL", "MySQL", "Product Management"],
+    "description": "Develop features for Airbnb's hospitality platform. Work on both frontend and backend development while contributing to product strategy and user experience.",
+    "capacity": 3
+  },
+  {
+    "id": 10,
+    "title": "Music Analytics Intern",
+    "company": "Spotify",
+    "location": "Mumbai, Maharashtra",
+    "duration": "10 weeks",
+    "skills_required": ["Python", "Java", "Kafka", "Machine Learning", "Data Analysis"],
+    "description": "Develop music recommendation algorithms and analyze user listening patterns. Work with Kafka for real-time data streaming and machine learning for personalized playlists.",
+    "capacity": 3
+  },
+  {
+    "id": 11,
+    "title": "Social Media Analytics Intern",
+    "company": "Twitter",
+    "location": "Bangalore, Karnataka",
+    "duration": "12 weeks",
+    "skills_required": ["Scala", "Java", "Kafka", "MySQL", "Data Engineering"],
+    "description": "Build data pipelines for social media analytics. Work with Kafka for real-time tweet processing and MySQL for data storage and retrieval.",
+    "capacity": 4
+  }
+]

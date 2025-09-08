@@ -1,0 +1,228 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Government Course Database Schema",
+  "description": "JSON Schema for government course data from SWAYAM and Skill India Digital portals",
+  "type": "object",
+  "properties": {
+    "courses": {
+      "type": "array",
+      "description": "Array of course objects",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "Unique identifier for the course"
+          },
+          "title": {
+            "type": "string",
+            "description": "Course title/name",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "provider": {
+            "type": "string",
+            "description": "Course provider/institution name",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "platform": {
+            "type": "string",
+            "enum": ["SWAYAM", "Skill India Digital"],
+            "description": "Government platform hosting the course"
+          },
+          "category": {
+            "type": "string",
+            "description": "Course category/sector",
+            "examples": ["IT-ITeS", "Information Technology Sector", "Banking, Financial Services & Insurance (BFSI)"]
+          },
+          "language": {
+            "type": "string",
+            "description": "Course language",
+            "default": "English",
+            "examples": ["English", "Hindi", "Tamil", "Telugu"]
+          },
+          "duration": {
+            "type": "string",
+            "description": "Course duration",
+            "examples": ["12 weeks", "8 weeks", "4 weeks", "26 Hours", "15 Hours"]
+          },
+          "duration_numeric": {
+            "type": "number",
+            "description": "Duration in hours for sorting/filtering"
+          },
+          "duration_unit": {
+            "type": "string",
+            "enum": ["hours", "weeks", "months"],
+            "description": "Unit of duration measurement"
+          },
+          "credits": {
+            "type": "string",
+            "description": "Credit information",
+            "examples": ["No Credit", "0.5", "1.5", "3"]
+          },
+          "rating": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 5,
+            "description": "Course rating (0-5 scale)"
+          },
+          "review_count": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Number of reviews"
+          },
+          "mode": {
+            "type": "string",
+            "enum": ["Online", "Offline", "Hybrid"],
+            "description": "Course delivery mode"
+          },
+          "cost": {
+            "type": "string",
+            "enum": ["Free", "Paid"],
+            "description": "Course cost type"
+          },
+          "instructor": {
+            "type": "string",
+            "description": "Course instructor(s) name",
+            "maxLength": 200
+          },
+          "institution": {
+            "type": "string",
+            "description": "Institution offering the course",
+            "maxLength": 200
+          },
+          "affiliation": {
+            "type": "string",
+            "description": "Accrediting body or affiliation",
+            "examples": ["IGNOU", "AICTE", "UGC", "IIT", "NPTEL"]
+          },
+          "start_date": {
+            "type": "string",
+            "format": "date",
+            "description": "Course start date (YYYY-MM-DD)"
+          },
+          "enrollment_end_date": {
+            "type": "string",
+            "format": "date",
+            "description": "Last date for enrollment (YYYY-MM-DD)"
+          },
+          "exam_date": {
+            "type": "string",
+            "format": "date",
+            "description": "Course examination date (YYYY-MM-DD)"
+          },
+          "pacing": {
+            "type": "string",
+            "enum": ["Self Paced", "Instructor Led", "Fixed Schedule"],
+            "description": "Course pacing type"
+          },
+          "skills_covered": {
+            "type": "array",
+            "description": "Technical skills covered in the course",
+            "items": {
+              "type": "string"
+            },
+            "examples": [
+              ["Python", "Machine Learning", "Data Analysis"],
+              ["Java", "Spring Boot", "Microservices"],
+              ["React", "JavaScript", "Frontend Development"]
+            ]
+          },
+          "prerequisites": {
+            "type": "array",
+            "description": "Prerequisites for the course",
+            "items": {
+              "type": "string"
+            }
+          },
+          "description": {
+            "type": "string",
+            "description": "Detailed course description",
+            "maxLength": 1000
+          },
+          "learning_objectives": {
+            "type": "array",
+            "description": "What students will learn",
+            "items": {
+              "type": "string"
+            }
+          },
+          "target_audience": {
+            "type": "string",
+            "description": "Target audience for the course",
+            "examples": ["Beginners", "Intermediate", "Advanced", "Professionals", "Students"]
+          },
+          "certificate": {
+            "type": "boolean",
+            "description": "Whether certificate is provided"
+          },
+          "certificate_type": {
+            "type": "string",
+            "description": "Type of certificate provided",
+            "examples": ["Completion Certificate", "Participation Certificate", "Professional Certificate"]
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "description": "Direct link to the course"
+          },
+          "search_keywords": {
+            "type": "array",
+            "description": "Keywords for search functionality",
+            "items": {
+              "type": "string"
+            }
+          },
+          "last_updated": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the course information was last updated"
+          },
+          "scraped_from": {
+            "type": "string",
+            "description": "Source URL where the course was scraped from"
+          }
+        },
+        "required": ["id", "title", "provider", "platform", "category", "language", "duration", "mode", "cost", "url"],
+        "additionalProperties": false
+      }
+    },
+    "metadata": {
+      "type": "object",
+      "properties": {
+        "total_courses": {
+          "type": "integer",
+          "description": "Total number of courses in the database"
+        },
+        "platforms": {
+          "type": "object",
+          "properties": {
+            "SWAYAM": {
+              "type": "integer",
+              "description": "Number of courses from SWAYAM"
+            },
+            "Skill India Digital": {
+              "type": "integer",
+              "description": "Number of courses from Skill India Digital"
+            }
+          }
+        },
+        "categories": {
+          "type": "object",
+          "description": "Count of courses by category"
+        },
+        "last_scraped": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the database was last updated"
+        },
+        "scraper_version": {
+          "type": "string",
+          "description": "Version of the scraper used"
+        }
+      }
+    }
+  },
+  "required": ["courses", "metadata"]
+}

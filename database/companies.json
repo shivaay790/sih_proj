@@ -1,0 +1,112 @@
+[
+  {
+    "id": 1,
+    "company_name": "Google",
+    "sector": "Technology",
+    "industry": "Internet Services",
+    "core_technologies": ["Python", "Java", "Go", "Kubernetes", "TensorFlow", "BigQuery"],
+    "internship_requirements": ["Python", "Scikit-learn", "Deep Learning", "Prolog Programming", "OOPS"],
+    "location": "Bangalore, Karnataka",
+    "contact_email": "internships@google.com"
+  },
+  {
+    "id": 2,
+    "company_name": "Microsoft",
+    "sector": "Technology",
+    "industry": "Software Development",
+    "core_technologies": ["C#", "Azure", "Power BI", "Office 365", "Visual Studio"],
+    "internship_requirements": ["C#", "Azure", "SQL", "Power BI", "JavaScript"],
+    "location": "Hyderabad, Telangana",
+    "contact_email": "careers@microsoft.com"
+  },
+  {
+    "id": 3,
+    "company_name": "Amazon",
+    "sector": "Technology",
+    "industry": "E-commerce & Cloud",
+    "core_technologies": ["AWS", "Java", "Python", "DynamoDB", "Lambda", "S3"],
+    "internship_requirements": ["AWS", "Java", "Python", "DynamoDB", "Machine Learning"],
+    "location": "Bangalore, Karnataka",
+    "contact_email": "student-programs@amazon.com"
+  },
+  {
+    "id": 4,
+    "company_name": "Apple",
+    "sector": "Technology",
+    "industry": "Consumer Electronics",
+    "core_technologies": ["Swift", "iOS", "macOS", "Xcode", "Core Data"],
+    "internship_requirements": ["Swift", "iOS Development", "Xcode", "Core Data", "UI/UX Design"],
+    "location": "Mumbai, Maharashtra",
+    "contact_email": "internships@apple.com"
+  },
+  {
+    "id": 5,
+    "company_name": "Meta",
+    "sector": "Technology",
+    "industry": "Social Media",
+    "core_technologies": ["React", "GraphQL", "PHP", "Hack", "PyTorch"],
+    "internship_requirements": ["React", "GraphQL", "PHP", "Machine Learning", "Data Analysis"],
+    "location": "Delhi, NCR",
+    "contact_email": "university@meta.com"
+  },
+  {
+    "id": 6,
+    "company_name": "Netflix",
+    "sector": "Technology",
+    "industry": "Streaming Services",
+    "core_technologies": ["Java", "Spring Boot", "Microservices", "Kafka", "Redis"],
+    "internship_requirements": ["Java", "Spring Boot", "Microservices", "Kafka", "Data Engineering"],
+    "location": "Mumbai, Maharashtra",
+    "contact_email": "internships@netflix.com"
+  },
+  {
+    "id": 7,
+    "company_name": "Tesla",
+    "sector": "Automotive",
+    "industry": "Electric Vehicles",
+    "core_technologies": ["Python", "C++", "Autopilot", "Computer Vision", "Robotics"],
+    "internship_requirements": ["Python", "C++", "Computer Vision", "Machine Learning", "Robotics"],
+    "location": "Pune, Maharashtra",
+    "contact_email": "internships@tesla.com"
+  },
+  {
+    "id": 8,
+    "company_name": "Uber",
+    "sector": "Technology",
+    "industry": "Transportation",
+    "core_technologies": ["Python", "Go", "Kubernetes", "PostgreSQL", "Redis"],
+    "internship_requirements": ["Python", "Go", "Kubernetes", "PostgreSQL", "Data Science"],
+    "location": "Bangalore, Karnataka",
+    "contact_email": "university@uber.com"
+  },
+  {
+    "id": 9,
+    "company_name": "Airbnb",
+    "sector": "Technology",
+    "industry": "Hospitality",
+    "core_technologies": ["Ruby on Rails", "React", "GraphQL", "MySQL", "Redis"],
+    "internship_requirements": ["Ruby on Rails", "React", "GraphQL", "MySQL", "Product Management"],
+    "location": "Gurgaon, Haryana",
+    "contact_email": "internships@airbnb.com"
+  },
+  {
+    "id": 10,
+    "company_name": "Spotify",
+    "sector": "Technology",
+    "industry": "Music Streaming",
+    "core_technologies": ["Python", "Java", "Kafka", "Cassandra", "Machine Learning"],
+    "internship_requirements": ["Python", "Java", "Kafka", "Machine Learning", "Data Analysis"],
+    "location": "Mumbai, Maharashtra",
+    "contact_email": "internships@spotify.com"
+  },
+  {
+    "id": 11,
+    "company_name": "Twitter",
+    "sector": "Technology",
+    "industry": "Social Media",
+    "core_technologies": ["Scala", "Java", "Kafka", "MySQL", "Redis"],
+    "internship_requirements": ["Scala", "Java", "Kafka", "MySQL", "Data Engineering"],
+    "location": "Bangalore, Karnataka",
+    "contact_email": "university@twitter.com"
+  }
+]

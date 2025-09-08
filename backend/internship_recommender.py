@@ -21,20 +21,8 @@ class InternshipRecommender:
         self.driver = None
         self.setup_driver()
         
-        # Government portals to search (4 portals for comprehensive coverage)
+        # Government portals to search (only Swayam and NDL as requested)
         self.portals = [
-            {
-                "name": "BharatSkills",
-                "url": "https://bharatskills.gov.in/",
-                "search_selector": "div.mat-mdc-form-field-infix input",
-                "result_selector": ".col-xl-4.col-lg-6.col-md-6.col-12"
-            },
-            {
-                "name": "SkillIndiaDigital",
-                "url": "https://www.skillindiadigital.gov.in/courses",
-                "search_selector": "div.mat-mdc-form-field-infix input",
-                "result_selector": ".col-xl-4.col-lg-6.col-md-6.col-12"
-            },
             {
                 "name": "Swayam",
                 "url": "https://swayam.gov.in/explorer",
@@ -59,17 +47,16 @@ class InternshipRecommender:
         chrome_options.add_argument("--window-size=1920,1080")
         
         try:
-            try:
-                from webdriver_manager.chrome import ChromeDriverManager
-                service = Service(ChromeDriverManager().install())
-            except ImportError:
-                service = Service()
+            # Use the specific ChromeDriver path
+            chromedriver_path = r"C:\Program Files\chromedriver-win64\chromedriver.exe"
+            service = Service(chromedriver_path)
             
             self.driver = webdriver.Chrome(service=service, options=chrome_options)
-            print("✅ Chrome WebDriver initialized successfully")
+            print("✅ Chrome WebDriver initialized successfully with custom path")
             
         except Exception as e:
             print(f"❌ Failed to initialize Chrome WebDriver: {e}")
+            print(f"Make sure ChromeDriver is installed at: {chromedriver_path}")
             print("Using fallback mode without web scraping")
             self.driver = None
 
@@ -470,96 +457,92 @@ class InternshipRecommender:
 
     def get_fallback_course_data(self, skill: str) -> Dict[str, str]:
         """Get fallback course data when web scraping fails"""
-        # Hardcoded fallback data for 4 portals
+        # Hardcoded fallback data for Swayam and NDL only
         fallback_courses = {
             "Prolog Programming": {
                 "title": "Prolog Programming Course",
                 "provider": "NDL",
                 "duration": "12 weeks",
-                "link": "https://www.ndl.gov.in/he_search"
+                "link": "https://www.ndl.gov.in/"
             },
             "OOPS": {
                 "title": "Object Oriented Programming",
-                "provider": "SkillIndiaDigital",
+                "provider": "Swayam",
                 "duration": "4 weeks",
-                "link": "https://www.skillindiadigital.gov.in/courses"
+                "link": "https://www.swayam.gov.in/"
             },
             "Python": {
                 "title": "Python Programming",
                 "provider": "Swayam",
                 "duration": "8 weeks",
-                "link": "https://swayam.gov.in/explorer"
+                "link": "https://www.swayam.gov.in/"
             },
             "Machine Learning": {
                 "title": "Machine Learning Fundamentals",
-                "provider": "BharatSkills",
+                "provider": "Swayam",
                 "duration": "10 weeks",
-                "link": "https://bharatskills.gov.in/"
+                "link": "https://www.swayam.gov.in/"
             },
             "Deep Learning": {
                 "title": "Deep Learning Course",
                 "provider": "NDL",
                 "duration": "12 weeks",
-                "link": "https://www.ndl.gov.in/he_search"
+                "link": "https://www.ndl.gov.in/"
             },
             "Scikit-learn": {
                 "title": "Machine Learning with Scikit-learn",
-                "provider": "SkillIndiaDigital",
+                "provider": "Swayam",
                 "duration": "8 weeks",
-                "link": "https://www.skillindiadigital.gov.in/courses"
+                "link": "https://www.swayam.gov.in/"
             },
             "Java": {
                 "title": "Java Programming",
-                "provider": "SkillIndiaDigital",
+                "provider": "Swayam",
                 "duration": "10 weeks",
-                "link": "https://www.skillindiadigital.gov.in/courses"
+                "link": "https://www.swayam.gov.in/"
             },
             "React": {
                 "title": "React Development",
-                "provider": "SkillIndiaDigital",
+                "provider": "Swayam",
                 "duration": "6 weeks",
-                "link": "https://www.skillindiadigital.gov.in/courses"
+                "link": "https://www.swayam.gov.in/"
             },
             "AWS": {
                 "title": "AWS Cloud Computing",
                 "provider": "NDL",
                 "duration": "8 weeks",
-                "link": "https://www.ndl.gov.in/he_search"
+                "link": "https://www.ndl.gov.in/"
             },
             "Data Science": {
                 "title": "Data Science Course",
                 "provider": "NDL",
                 "duration": "12 weeks",
-                "link": "https://www.ndl.gov.in/he_search"
+                "link": "https://www.ndl.gov.in/"
             },
             "C++": {
                 "title": "C++ Programming",
                 "provider": "NDL",
                 "duration": "10 weeks",
-                "link": "https://www.ndl.gov.in/he_search"
+                "link": "https://www.ndl.gov.in/"
             },
             "SQL": {
                 "title": "SQL Database Management",
                 "provider": "NDL",
                 "duration": "6 weeks",
-                "link": "https://www.ndl.gov.in/he_search"
+                "link": "https://www.ndl.gov.in/"
             }
         }
         
         if skill in fallback_courses:
             return fallback_courses[skill]
         
-        # Generic fallback - alternate between the four portals
+        # Generic fallback - alternate between Swayam and NDL only
         import random
-        portal = random.choice(["BharatSkills", "SkillIndiaDigital", "Swayam", "NDL"])
-        if portal == "BharatSkills":
-            link = "https://bharatskills.gov.in/"
-        elif portal == "SkillIndiaDigital":
-            link = "https://www.skillindiadigital.gov.in/courses"
-        elif portal == "Swayam":
-            link = "https://swayam.gov.in/explorer"
+        portal = random.choice(["Swayam", "NDL"])
+        if portal == "Swayam":
+            link = "https://www.swayam.gov.in/"
         else:
-            link = "https://www.ndl.gov.in/he_search"
+            link = "https://www.ndl.gov.in/"
         
         return {
             "title": f"{skill} Course",

@@ -62,10 +62,10 @@ const ResumeParsingModal = ({ onComplete, onClose }) => {
 
     try {
       // Generate recommendation for Google (ID: 1) with the parsed resume
-      const response = await axios.post(`${API_BASE_URL}/recommend-internship`, parsedResume, {
-        params: {
-          company_id: 1 // Google
-        },
+      const response = await axios.post(`${API_BASE_URL}/recommend-internship`, {
+        company_id: 1, // Google
+        parsed_resume: parsedResume
+      }, {
         headers: {
           'Content-Type': 'application/json'
         }

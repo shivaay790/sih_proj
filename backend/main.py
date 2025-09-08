@@ -449,23 +449,28 @@ async def get_internships():
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error loading internships: {str(e)}")
 
+class RecommendationRequest(BaseModel):
+    company_id: int
+    candidate_id: Optional[int] = None
+    parsed_resume: Optional[ParsedResume] = None
+
 @app.post("/recommend-internship")
-async def recommend_internship(company_id: int, candidate_id: int = None, parsed_resume: Optional[ParsedResume] = None):
+async def recommend_internship(request: RecommendationRequest):
     """Generate internship recommendation for a specific company-candidate pair or with parsed resume"""
     try:
-        if parsed_resume:
+        if request.parsed_resume:
             # Use parsed resume data instead of database candidate
-            recommendation = internship_recommender.recommend_internship_with_resume(company_id, parsed_resume)
+            recommendation = internship_recommender.recommend_internship_with_resume(request.company_id, request.parsed_resume)
         else:
             # Use database candidate
-            recommendation = internship_recommender.recommend_internship(company_id, candidate_id)
+            recommendation = internship_recommender.recommend_internship(request.company_id, request.candidate_id)
         
         return {
             "status": "success",
             "recommendation": recommendation,
-            "company_id": company_id,
-            "candidate_id": candidate_id,
-            "used_parsed_resume": parsed_resume is not None
+            "company_id": request.company_id,
+            "candidate_id": request.candidate_id,
+            "used_parsed_resume": request.parsed_resume is not None
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error generating recommendation: {str(e)}")

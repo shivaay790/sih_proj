@@ -3,6 +3,7 @@ import { BrowserRouter as Router, Routes, Route } from 'react-router-dom'
 import Navigation from './components/Navigation'
 import Home from './pages/Home'
 import Companies from './pages/Companies'
+import RoadmapPage from './pages/RoadmapPage'
 import './App.css'
 
 function App() {
@@ -14,6 +15,7 @@ function App() {
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/companies" element={<Companies />} />
+            <Route path="/roadmap" element={<RoadmapPage />} />
           </Routes>
         </main>
       </div>

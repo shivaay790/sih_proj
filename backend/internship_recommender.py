@@ -21,14 +21,14 @@ class InternshipRecommender:
         self.driver = None
         self.setup_driver()
         
-        # Government portals to search (only Swayam and NDL as requested)
+        # Government portals to search (only NDL for beta testing)
         self.portals = [
-            {
-                "name": "Swayam",
-                "url": "https://swayam.gov.in/explorer",
-                "search_selector": "div.mat-mdc-form-field-infix input",
-                "result_selector": ".col-xl-4.col-lg-6.col-md-6.col-12"
-            },
+            # {
+            #     "name": "Swayam",
+            #     "url": "https://swayam.gov.in/explorer",
+            #     "search_selector": "div.mat-mdc-form-field-infix input",
+            #     "result_selector": ".col-xl-4.col-lg-6.col-md-6.col-12"
+            # },
             {
                 "name": "NDL",
                 "url": "https://www.ndl.gov.in/he_search",
@@ -651,6 +651,131 @@ class InternshipRecommender:
         
         return "\n".join(report)
 
+    def generate_structured_roadmap(self, candidate: Dict, company: Dict, missing_skills: List[str], skill_courses: Dict[str, List[Dict[str, Any]]]) -> Dict[str, Any]:
+        """Generate structured roadmap data for frontend consumption"""
+        steps = []
+        
+        for i, skill in enumerate(missing_skills, 1):
+            courses = skill_courses.get(skill, [])
+            resources = []
+            
+            if courses:
+                for course in courses:
+                    if course['title'] != 'NA':
+                        resources.append(f"{course['title']} ({course['provider']}) - {course['link']}")
+            
+            if not resources:
+                resources = [f"Search for {skill} courses online"]
+            
+            step = {
+                "id": i,
+                "title": skill,
+                "description": f"Learn {skill} to meet {company['company_name']} requirements",
+                "duration": "2-4 weeks",
+                "resources": resources,
+                "prerequisites": [],
+                "category": "Skill Development",
+                "courses": courses if courses else []
+            }
+            steps.append(step)
+        
+        return {
+            "company": {
+                "name": company['company_name'],
+                "requirements": company['internship_requirements']
+            },
+            "candidate": {
+                "name": candidate['name'],
+                "skills": list(candidate['technical_skills'].keys())
+            },
+            "missing_skills": missing_skills,
+            "steps": steps,
+            "summary": f"Complete {len(missing_skills)} skills to meet {company['company_name']} requirements",
+            "total_steps": len(steps)
+        }
+
+    def generate_structured_roadmap_with_resume(self, company: Dict, missing_skills: List[str], skill_courses: Dict[str, List[Dict[str, Any]]]) -> Dict[str, Any]:
+        """Generate structured roadmap data for resume uploader following strict schema"""
+        print("=" * 60)
+        print("🏗️  STARTING generate_structured_roadmap_with_resume")
+        print("=" * 60)
+        print(f"🏢 Company: {company['company_name']}")
+        print(f"❌ Missing skills: {missing_skills}")
+        print(f"📚 Skill courses data: {skill_courses}")
+        
+        from datetime import datetime
+        
+        recommendations = []
+        
+        for i, skill in enumerate(missing_skills, 1):
+            print(f"🔧 Processing skill {i}/{len(missing_skills)}: {skill}")
+            courses = skill_courses.get(skill, [])
+            print(f"   📖 Found {len(courses)} courses for {skill}")
+            
+            resources = []
+            
+            if courses:
+                for course in courses:
+                    if course['title'] != 'NA':
+                        resource = {
+                            "title": course['title'],
+                            "provider": course['provider'],
+                            "url": course['link'],
+                            "type": "course"
+                        }
+                        resources.append(resource)
+                        print(f"   ✅ Added resource: {course['title']} ({course['provider']})")
+            
+            if not resources:
+                fallback_resource = {
+                    "title": f"Search for {skill} courses online",
+                    "provider": "Various",
+                    "url": f"https://www.google.com/search?q={skill.replace(' ', '+')}+course",
+                    "type": "tutorial"
+                }
+                resources.append(fallback_resource)
+                print(f"   🔄 Added fallback resource for {skill}")
+            
+            recommendation = {
+                "id": i,
+                "rank": i,
+                "title": skill,
+                "description": f"Learn {skill} to meet {company['company_name']} requirements",
+                "duration": "2-4 weeks",
+                "category": "Skill Development",
+                "relevance": 0.9 - (i * 0.1),  # Decreasing relevance for ranking
+                "resources": resources,
+                "tags": ["Skill Development", skill],
+                "prerequisites": []
+            }
+            recommendations.append(recommendation)
+            print(f"   ✅ Created recommendation: {recommendation['title']}")
+        
+        structured_data = {
+            "roadmapTitle": f"{company['company_name']} Internship Skill Development Roadmap",
+            "generatedAt": datetime.now().isoformat() + "Z",
+            "company": {
+                "name": company['company_name'],
+                "requirements": company['internship_requirements']
+            },
+            "candidate": {
+                "name": "Resume Uploader",
+                "skills": []
+            },
+            "recommendations": recommendations,
+            "summary": f"Complete {len(missing_skills)} skills to meet {company['company_name']} requirements",
+            "totalSteps": len(recommendations)
+        }
+        
+        print(f"📊 Generated structured data with {len(recommendations)} recommendations")
+        print(f"📋 Roadmap title: {structured_data['roadmapTitle']}")
+        print(f"📅 Generated at: {structured_data['generatedAt']}")
+        print("=" * 60)
+        print("✅ COMPLETED generate_structured_roadmap_with_resume")
+        print("=" * 60)
+        
+        return structured_data
+
     def generate_roadmap_new_format_with_resume(self, company: Dict, missing_skills: List[str], skill_courses: Dict[str, List[Dict[str, Any]]]) -> str:
         """Generate roadmap in new format for resume uploader"""
         report = []
@@ -857,24 +982,42 @@ Suggested Roadmap:
 
     def recommend_internship_with_resume(self, company_id: int, parsed_resume) -> str:
         """Generate internship recommendation using parsed resume data"""
+        print("=" * 80)
+        print("🚀 STARTING recommend_internship_with_resume FUNCTION")
+        print("=" * 80)
+        print(f"📋 Company ID: {company_id}")
+        print(f"📄 Parsed resume data: {parsed_resume}")
+        
         try:
             # Load database
+            print("📚 Loading database...")
             data = self.load_database()
+            print(f"✅ Database loaded with {len(data.get('companies', []))} companies")
             
             # Find company
+            print(f"🔍 Finding company with ID {company_id}...")
             company = next((c for c in data['companies'] if c['id'] == company_id), None)
             
             if not company:
+                print(f"❌ Company with ID {company_id} not found")
                 return f"❌ Company with ID {company_id} not found"
+            
+            print(f"✅ Found company: {company['company_name']}")
+            print(f"🏢 Company requirements: {company['internship_requirements']}")
             
             # Extract skills from parsed resume
             candidate_skills = [skill['skill'] for skill in parsed_resume.skills]
             company_requirements = company['internship_requirements']
+            print(f"👤 Candidate skills from resume: {candidate_skills}")
+            print(f"🎯 Company requirements: {company_requirements}")
             
             # Find missing skills
+            print("🔍 Finding missing skills...")
             missing_skills = self.find_missing_skills(candidate_skills, company_requirements)
+            print(f"❌ Missing skills identified: {missing_skills}")
             
             if not missing_skills:
+                print("✅ No missing skills - perfect match!")
                 return f"""
 -------------------------------------------------
 Company: {company['company_name']}
@@ -886,18 +1029,27 @@ Your resume shows all required skills for this internship.
 """
             
             # Find courses for missing skills
+            print("📚 Finding courses for missing skills...")
             skill_courses = self.find_courses_for_missing_skills(missing_skills)
+            print(f"📖 Found courses for skills: {list(skill_courses.keys())}")
+            for skill, courses in skill_courses.items():
+                print(f"   - {skill}: {len(courses)} courses found")
             
             # Generate report in new format
+            print("📝 Generating roadmap report...")
             report = self.generate_roadmap_new_format_with_resume(
                 company,
                 missing_skills,
                 skill_courses
             )
-            
+            print(f"📄 Generated report length: {len(report)} characters")
+            print("=" * 80)
+            print("✅ COMPLETED recommend_internship_with_resume FUNCTION")
+            print("=" * 80)
             return report
             
         except Exception as e:
+            print(f"❌ Error in recommend_internship_with_resume: {str(e)}")
             return f"❌ Error generating recommendation: {str(e)}"
         finally:
             if self.driver:

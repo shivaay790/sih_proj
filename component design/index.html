@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Course Roadmap - Learning Journey</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Header Section -->
+        <header class="header">
+            <div class="header-content">
+                <h1 class="title">
+                    <i class="fas fa-graduation-cap"></i>
+                    Course Roadmap
+                </h1>
+                <p class="subtitle">Your step-by-step learning journey</p>
+                <div class="progress-overview">
+                    <div class="progress-stats">
+                        <div class="stat">
+                            <span class="stat-number" id="completed-count">0</span>
+                            <span class="stat-label">Completed</span>
+                        </div>
+                        <div class="stat">
+                            <span class="stat-number" id="total-count">0</span>
+                            <span class="stat-label">Total Steps</span>
+                        </div>
+                        <div class="stat">
+                            <span class="stat-number" id="progress-percentage">0%</span>
+                            <span class="stat-label">Progress</span>
+                        </div>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="progress-fill"></div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Roadmap Container -->
+        <main class="roadmap-container">
+            <div class="roadmap" id="roadmap">
+                <!-- Roadmap steps will be dynamically generated here -->
+            </div>
+        </main>
+
+        <!-- Controls -->
+        <div class="controls">
+            <button class="btn btn-primary" id="reset-btn">
+                <i class="fas fa-redo"></i>
+                Reset Progress
+            </button>
+            <button class="btn btn-secondary" id="export-btn">
+                <i class="fas fa-download"></i>
+                Export Progress
+            </button>
+        </div>
+    </div>
+
+    <!-- Modal for step details -->
+    <div class="modal" id="step-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modal-title">Step Details</h3>
+                <button class="modal-close" id="modal-close">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="step-details">
+                    <div class="detail-section">
+                        <h4>Description</h4>
+                        <p id="modal-description"></p>
+                    </div>
+                    <div class="detail-section">
+                        <h4>Resources</h4>
+                        <ul id="modal-resources"></ul>
+                    </div>
+                    <div class="detail-section">
+                        <h4>Estimated Time</h4>
+                        <p id="modal-duration"></p>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-primary" id="mark-complete">
+                    <i class="fas fa-check"></i>
+                    Mark as Complete
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>

@@ -9,9 +9,7 @@ const ResumeParsingModal = ({ onComplete, onClose }) => {
   const [progress, setProgress] = useState(0)
   const [parsedResume, setParsedResume] = useState(null)
   const [error, setError] = useState(null)
-  const [showRecommendation, setShowRecommendation] = useState(false)
-  const [recommendation, setRecommendation] = useState(null)
-  const [isGeneratingRecommendation, setIsGeneratingRecommendation] = useState(false)
+  // Removed recommendation-related state since this modal only handles resume parsing
 
   const handleFileSelect = useCallback(async (file) => {
     setIsParsing(true)
@@ -44,9 +42,9 @@ const ResumeParsingModal = ({ onComplete, onClose }) => {
       setProgress(100)
       setParsedResume(response.data)
       
-      // Wait a moment then show recommendation option
+      // Wait a moment then return parsed data to parent
       setTimeout(() => {
-        setShowRecommendation(true)
+        onComplete(response.data)
       }, 500)
     } catch (error) {
       console.error('Error parsing resume:', error)
@@ -56,47 +54,9 @@ const ResumeParsingModal = ({ onComplete, onClose }) => {
     }
   }, [onComplete])
 
-  const handleGenerateRecommendation = async () => {
-    setIsGeneratingRecommendation(true)
-    setError(null)
+  // Removed handleGenerateRecommendation function - this is now handled by Companies.jsx
 
-    try {
-      // Generate recommendation for Google (ID: 1) with the parsed resume
-      const response = await axios.post(`${API_BASE_URL}/recommend-internship`, {
-        company_id: 1, // Google
-        parsed_resume: parsedResume
-      }, {
-        headers: {
-          'Content-Type': 'application/json'
-        }
-      })
-
-      setRecommendation(response.data)
-    } catch (error) {
-      console.error('Error generating recommendation:', error)
-      setError(error.response?.data?.detail || 'Failed to generate recommendation')
-    } finally {
-      setIsGeneratingRecommendation(false)
-    }
-  }
-
-  const handleDownloadRecommendation = () => {
-    if (recommendation?.recommendation) {
-      const blob = new Blob([recommendation.recommendation], { type: 'text/plain' })
-      const url = window.URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = 'google_internship_recommendation.txt'
-      document.body.appendChild(a)
-      a.click()
-      window.URL.revokeObjectURL(url)
-      document.body.removeChild(a)
-    }
-  }
-
-  const handleContinue = () => {
-    onComplete(parsedResume)
-  }
+  // Removed recommendation-related functions - this modal only handles resume parsing
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
@@ -160,7 +120,7 @@ const ResumeParsingModal = ({ onComplete, onClose }) => {
               </div>
             )}
           </div>
-        ) : showRecommendation ? (
+        ) : (
           <div className="space-y-6">
             <div className="text-center">
               <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
@@ -176,34 +136,9 @@ const ResumeParsingModal = ({ onComplete, onClose }) => {
               </p>
             </div>
 
-            {/* Recommendation Section */}
-            <div className="bg-blue-50 p-4 rounded-lg">
-              <h4 className="font-semibold text-blue-800 mb-2">🎯 Internship Recommendation</h4>
-              <p className="text-blue-700 text-sm mb-4">
-                Generate a personalized roadmap showing missing skills and government courses to help you qualify for Google's internship.
-              </p>
-              
-              <div className="flex gap-3 justify-center">
-                <button
-                  onClick={handleGenerateRecommendation}
-                  disabled={isGeneratingRecommendation}
-                  className={`px-4 py-2 rounded-lg font-medium text-white ${
-                    isGeneratingRecommendation
-                      ? 'bg-gray-400 cursor-not-allowed'
-                      : 'bg-blue-600 hover:bg-blue-700'
-                  }`}
-                >
-                  {isGeneratingRecommendation ? 'Generating...' : 'Generate Recommendation'}
-                </button>
-                
-                <button
-                  onClick={handleContinue}
-                  className="px-4 py-2 bg-gray-600 text-white rounded-lg font-medium hover:bg-gray-700"
-                >
-                  Skip & Continue
-                </button>
-              </div>
-            </div>
+            <p className="text-sm text-gray-500">
+              Proceeding to generate your personalized roadmap...
+            </p>
 
             {/* Error Display */}
             {error && (
@@ -212,57 +147,7 @@ const ResumeParsingModal = ({ onComplete, onClose }) => {
               </div>
             )}
 
-            {/* Recommendation Display */}
-            {recommendation && (
-              <div className="space-y-4">
-                <div className="flex justify-between items-center">
-                  <h4 className="text-lg font-semibold text-gray-800">
-                    Your Google Internship Recommendation
-                  </h4>
-                  <button
-                    onClick={handleDownloadRecommendation}
-                    className="px-3 py-1 bg-purple-600 text-white rounded text-sm hover:bg-purple-700"
-                  >
-                    Download
-                  </button>
-                </div>
-                
-                <div className="bg-gray-50 p-4 rounded-lg max-h-96 overflow-y-auto">
-                  <pre className="whitespace-pre-wrap text-sm text-gray-700 font-mono">
-                    {recommendation.recommendation}
-                  </pre>
-                </div>
-                
-                <div className="flex justify-center">
-                  <button
-                    onClick={handleContinue}
-                    className="px-6 py-2 bg-primary-600 text-white rounded-lg font-medium hover:bg-primary-700 transition-colors"
-                  >
-                    Continue to Test
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-        ) : (
-          <div className="text-center">
-            <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
-              <svg className="w-8 h-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-              </svg>
-            </div>
-            <h3 className="text-xl font-semibold text-gray-900 mb-2">
-              Resume Parsed Successfully!
-            </h3>
-            <p className="text-gray-600 mb-4">
-              Found {parsedResume.skills.length} skills and {parsedResume.experience.length} work experiences
-            </p>
-            <button
-              onClick={handleContinue}
-              className="px-6 py-2 bg-primary-600 text-white rounded-lg font-medium hover:bg-primary-700 transition-colors"
-            >
-              Continue
-            </button>
+            {/* Removed recommendation display - handled by Companies.jsx */}
           </div>
         )}
       </div>

@@ -475,6 +475,120 @@ async def recommend_internship(request: RecommendationRequest):
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error generating recommendation: {str(e)}")
 
+@app.post("/recommend-internship-structured")
+async def recommend_internship_structured(request: RecommendationRequest):
+    """Generate structured internship recommendation for frontend consumption"""
+    print("=" * 80)
+    print("🌐 STARTING API ENDPOINT: /recommend-internship-structured")
+    print("=" * 80)
+    print(f"📨 Received request for company_id: {request.company_id}")
+    print(f"📄 Has parsed_resume: {request.parsed_resume is not None}")
+    if request.parsed_resume:
+        print(f"📋 Parsed resume skills: {[skill['skill'] for skill in request.parsed_resume.skills]}")
+    
+    try:
+        # Load database
+        print("📚 Loading database...")
+        data = internship_recommender.load_database()
+        print(f"✅ Database loaded with {len(data.get('companies', []))} companies")
+        
+        # Find company
+        print(f"🔍 Finding company with ID {request.company_id}...")
+        company = next((c for c in data['companies'] if c['id'] == request.company_id), None)
+        if not company:
+            print(f"❌ Company with ID {request.company_id} not found")
+            raise HTTPException(status_code=404, detail=f"Company with ID {request.company_id} not found")
+        
+        print(f"✅ Found company: {company['company_name']}")
+        print(f"🎯 Company requirements: {company['internship_requirements']}")
+        
+        if request.parsed_resume:
+            print("📄 Processing with parsed resume data...")
+            # Use parsed resume data
+            candidate_skills = [skill['skill'] for skill in request.parsed_resume.skills]
+            print(f"👤 Candidate skills from resume: {candidate_skills}")
+            missing_skills = internship_recommender.find_missing_skills(candidate_skills, company['internship_requirements'])
+            print(f"❌ Missing skills identified: {missing_skills}")
+            
+            if not missing_skills:
+                print("✅ Perfect match - no missing skills!")
+                return {
+                    "status": "success",
+                    "structured_data": {
+                        "company": {"name": company['company_name'], "requirements": company['internship_requirements']},
+                        "candidate": {"name": "Resume Uploader", "skills": candidate_skills},
+                        "missing_skills": [],
+                        "steps": [],
+                        "summary": "Perfect Match! No missing skills found.",
+                        "total_steps": 0
+                    },
+                    "company_id": request.company_id,
+                    "used_parsed_resume": True
+                }
+            
+            # Find courses for missing skills
+            print("📚 Finding courses for missing skills...")
+            skill_courses = internship_recommender.find_courses_for_missing_skills(missing_skills)
+            print(f"📖 Skill courses found: {list(skill_courses.keys())}")
+            for skill, courses in skill_courses.items():
+                print(f"   - {skill}: {len(courses)} courses")
+            
+            print("🏗️  Generating structured roadmap...")
+            structured_data = internship_recommender.generate_structured_roadmap_with_resume(company, missing_skills, skill_courses)
+            print(f"✅ Generated structured data with {len(structured_data.get('recommendations', []))} recommendations")
+        else:
+            print("👤 Processing with database candidate...")
+            # Use database candidate
+            candidate = next((c for c in data['candidates'] if c['id'] == request.candidate_id), None)
+            if not candidate:
+                print(f"❌ Candidate with ID {request.candidate_id} not found")
+                raise HTTPException(status_code=404, detail=f"Candidate with ID {request.candidate_id} not found")
+            
+            candidate_skills = list(candidate['technical_skills'].keys())
+            print(f"👤 Candidate skills from database: {candidate_skills}")
+            missing_skills = internship_recommender.find_missing_skills(candidate_skills, company['internship_requirements'])
+            print(f"❌ Missing skills identified: {missing_skills}")
+            
+            if not missing_skills:
+                print("✅ Perfect match - no missing skills!")
+                return {
+                    "status": "success",
+                    "structured_data": {
+                        "company": {"name": company['company_name'], "requirements": company['internship_requirements']},
+                        "candidate": {"name": candidate['name'], "skills": candidate_skills},
+                        "missing_skills": [],
+                        "steps": [],
+                        "summary": "Perfect Match! No missing skills found.",
+                        "total_steps": 0
+                    },
+                    "company_id": request.company_id,
+                    "candidate_id": request.candidate_id,
+                    "used_parsed_resume": False
+                }
+            
+            # Find courses for missing skills
+            print("📚 Finding courses for missing skills...")
+            skill_courses = internship_recommender.find_courses_for_missing_skills(missing_skills)
+            print("🏗️  Generating structured roadmap...")
+            structured_data = internship_recommender.generate_structured_roadmap(candidate, company, missing_skills, skill_courses)
+            print(f"✅ Generated structured data with {len(structured_data.get('recommendations', []))} recommendations")
+        
+        response_data = {
+            "status": "success",
+            "structured_data": structured_data,
+            "company_id": request.company_id,
+            "candidate_id": request.candidate_id,
+            "used_parsed_resume": request.parsed_resume is not None
+        }
+        print(f"📤 Returning response with {len(structured_data.get('recommendations', []))} recommendations")
+        print("=" * 80)
+        print("✅ COMPLETED API ENDPOINT: /recommend-internship-structured")
+        print("=" * 80)
+        return response_data
+    except Exception as e:
+        print(f"❌ Error in API endpoint: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Error generating structured recommendation: {str(e)}")
+
 @app.post("/analyze-skill-gaps")
 async def analyze_skill_gaps(company_id: int, candidate_id: int):
     """Analyze skill gaps between candidate and company requirements"""

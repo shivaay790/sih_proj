@@ -1,52 +1,59 @@
 import React, { useState, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { useRoadmap } from '../contexts/RoadmapContext';
 
 const RoadmapPage = () => {
   const location = useLocation();
   const navigate = useNavigate();
+  const { roadmapData, isLoading, hasGeneratedRoadmap, setRoadmap } = useRoadmap();
   const [currentStep, setCurrentStep] = useState(0);
   const [completedSteps, setCompletedSteps] = useState(new Set());
   const [showModal, setShowModal] = useState(false);
   const [selectedStep, setSelectedStep] = useState(null);
-  const [recommendationData, setRecommendationData] = useState(null);
 
   useEffect(() => {
     console.log("=" * 80)
     console.log("🎨 STARTING ROADMAP PAGE: useEffect")
     console.log("=" * 80)
     console.log("📍 Location state:", location.state)
+    console.log("📊 Context roadmap data:", roadmapData)
+    console.log("⏳ Is loading:", isLoading)
+    console.log("✅ Has generated roadmap:", hasGeneratedRoadmap)
     
-    // Get data from navigation state
+    // Get data from navigation state (new data from recommendation generation)
     if (location.state && location.state.recommendationData) {
-      console.log("✅ Found recommendation data in location state")
+      console.log("✅ Found new recommendation data in location state")
       console.log("📊 Recommendation data:", location.state.recommendationData)
       console.log("📋 Roadmap title:", location.state.recommendationData.roadmapTitle)
       console.log("🏢 Company:", location.state.recommendationData.company?.name)
       console.log("📚 Recommendations count:", location.state.recommendationData.recommendations?.length || 0)
       console.log("📝 Recommendations:", location.state.recommendationData.recommendations?.map(r => r.title))
       
-      setRecommendationData(location.state.recommendationData);
-      console.log("✅ Recommendation data set in state")
-    } else {
-      console.log("❌ No recommendation data found in location state")
-      console.log("🧭 Redirecting back to companies page...")
-      // If no data, redirect back to companies
-      navigate('/companies');
+      // Store the new data in context
+      setRoadmap(location.state.recommendationData);
+      console.log("✅ Recommendation data stored in context")
+    } else if (!hasGeneratedRoadmap && !isLoading) {
+      console.log("❌ No roadmap data available and not loading")
+      console.log("📝 User needs to generate a roadmap first")
+    } else if (hasGeneratedRoadmap && roadmapData) {
+      console.log("✅ Using existing roadmap data from context")
     }
     console.log("=" * 80)
     console.log("✅ COMPLETED ROADMAP PAGE: useEffect")
     console.log("=" * 80)
-  }, [location.state, navigate]);
+  }, [location.state, roadmapData, isLoading, hasGeneratedRoadmap, setRoadmap]);
 
   // Consume the structured schema data directly
-  const steps = recommendationData?.recommendations || [];
+  const steps = roadmapData?.recommendations || [];
   const totalSteps = steps.length;
   const completedCount = completedSteps.size;
   const progressPercentage = totalSteps > 0 ? Math.round((completedCount / totalSteps) * 100) : 0;
 
   // Log component rendering data
   console.log("🎨 ROADMAP PAGE RENDERING:")
-  console.log("   📊 Recommendation data available:", !!recommendationData)
+  console.log("   📊 Roadmap data available:", !!roadmapData)
+  console.log("   ⏳ Is loading:", isLoading)
+  console.log("   ✅ Has generated roadmap:", hasGeneratedRoadmap)
   console.log("   📚 Steps count:", totalSteps)
   console.log("   ✅ Completed steps:", completedCount)
   console.log("   📈 Progress percentage:", progressPercentage)
@@ -127,19 +134,49 @@ const RoadmapPage = () => {
     }
   };
 
-  if (!recommendationData || steps.length === 0) {
+  // Show loading state when scraper is running
+  if (isLoading) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-blue-50 to-purple-50 flex items-center justify-center">
-        <div className="bg-white rounded-lg p-8 max-w-md mx-4 text-center">
-          <h3 className="text-xl font-semibold mb-4">No Recommendations Available</h3>
+        <div className="bg-white rounded-lg p-8 max-w-md mx-4 text-center shadow-lg">
+          <div className="mx-auto w-24 h-24 bg-blue-100 rounded-full flex items-center justify-center mb-6">
+            <svg className="w-12 h-12 text-blue-600 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+          </div>
+          <h3 className="text-xl font-semibold mb-4 text-gray-800">Generating Your Roadmap</h3>
           <p className="text-gray-600 mb-6">
-            {!recommendationData ? 'No recommendation data received.' : 'No skill recommendations were found in the data.'}
+            Our AI is analyzing your skills and finding the best courses for you. This may take a few moments...
+          </p>
+          <div className="flex items-center justify-center space-x-2">
+            <div className="w-2 h-2 bg-blue-600 rounded-full animate-bounce"></div>
+            <div className="w-2 h-2 bg-blue-600 rounded-full animate-bounce" style={{animationDelay: '0.1s'}}></div>
+            <div className="w-2 h-2 bg-blue-600 rounded-full animate-bounce" style={{animationDelay: '0.2s'}}></div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Show blank state when no roadmap has been generated
+  if (!hasGeneratedRoadmap || !roadmapData || steps.length === 0) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-blue-50 to-purple-50 flex items-center justify-center">
+        <div className="bg-white rounded-lg p-8 max-w-md mx-4 text-center shadow-lg">
+          <div className="mx-auto w-24 h-24 bg-gray-100 rounded-full flex items-center justify-center mb-6">
+            <svg className="w-12 h-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+            </svg>
+          </div>
+          <h3 className="text-xl font-semibold mb-4 text-gray-800">Parse Resume to Get Roadmap</h3>
+          <p className="text-gray-600 mb-6">
+            Upload your resume and generate a recommendation to see your personalized learning roadmap.
           </p>
           <button
             onClick={() => navigate('/companies')}
             className="w-full bg-blue-600 text-white py-2 px-4 rounded-lg hover:bg-blue-700 transition-colors"
           >
-            Back to Companies
+            Go to Companies
           </button>
         </div>
       </div>
@@ -660,17 +697,17 @@ const RoadmapPage = () => {
             <div className="header-content">
               <h1 className="title">
                 <i className="fas fa-graduation-cap"></i>
-                {recommendationData?.roadmapTitle || "Skill Development Roadmap"}
+                {roadmapData?.roadmapTitle || "Skill Development Roadmap"}
               </h1>
               <p className="subtitle">Your personalized learning journey</p>
               
-              {recommendationData && recommendationData.company && (
+              {roadmapData && roadmapData.company && (
                 <div className="mb-4 p-4 bg-blue-50 rounded-lg">
                   <div className="flex items-center justify-center gap-4">
                     <div>
-                      <h3 className="font-semibold text-blue-900">Company: {recommendationData.company.name}</h3>
-                      {recommendationData.candidate && (
-                        <p className="text-blue-700">Candidate: {recommendationData.candidate.name}</p>
+                      <h3 className="font-semibold text-blue-900">Company: {roadmapData.company.name}</h3>
+                      {roadmapData.candidate && (
+                        <p className="text-blue-700">Candidate: {roadmapData.candidate.name}</p>
                       )}
                     </div>
                   </div>
@@ -678,8 +715,8 @@ const RoadmapPage = () => {
               )}
               
               <p className="text-gray-600 mb-6">
-                {recommendationData && recommendationData.summary 
-                  ? recommendationData.summary 
+                {roadmapData && roadmapData.summary 
+                  ? roadmapData.summary 
                   : "Your personalized learning journey to meet company requirements"
                 }
               </p>

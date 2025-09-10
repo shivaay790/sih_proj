@@ -1,0 +1,32 @@
+[
+  {
+    "doc_id": "faq_001",
+    "chunk_id": "faq_001_chunk_1",
+    "title": "Application Process FAQ",
+    "content": "The application process consists of three stages: resume screening, technical assessment, and final interview. Each stage has specific criteria and timelines.",
+    "doc_type": "faq",
+    "last_updated": "2024-01-15",
+    "version": "1.0",
+    "url_or_path": "/faq/application-process"
+  },
+  {
+    "doc_id": "rubric_001",
+    "chunk_id": "rubric_001_chunk_1",
+    "title": "Technical Assessment Scoring Rubric",
+    "content": "Technical assessments are scored on a scale of 0-100. Passing score is 70. Skills tested include Python programming, machine learning concepts, and problem-solving abilities.",
+    "doc_type": "rubric",
+    "last_updated": "2024-01-10",
+    "version": "2.1",
+    "url_or_path": "/rubrics/technical-assessment"
+  },
+  {
+    "doc_id": "policy_001",
+    "chunk_id": "policy_001_chunk_1",
+    "title": "Dispute Resolution Policy",
+    "content": "Candidates can raise disputes within 7 days of receiving results. Disputes are reviewed by human reviewers within 48 hours for standard cases, 8 hours for high-priority cases.",
+    "doc_type": "policy",
+    "last_updated": "2024-01-20",
+    "version": "1.2",
+    "url_or_path": "/policies/dispute-resolution"
+  }
+]

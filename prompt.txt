@@ -51,3 +51,23 @@ ok after it gives resume parsed and got skills, it should then do the scrpaing a
 formatting the roadmap
 getting relevent sites: for a topic get all relevent links, get associated relevence scores for them, put the top 2
 courses withe the most relevence read at max 3 cources form each topic in each site
+
+https://www.ndl.gov.in/
+https://nptel.ac.in/
+https://www.india.gov.in/
+ok so i need to design my website, use the above goverement sites as reference of how the site should look like, since we are making it for the goverment, 
+it should be professional so deign it accordingly remake the site, 
+also make a bat file for running the commands 
+# Terminal 1: Start Bot API
+cd backend
+python start_bot.py
+
+# Terminal 2: Start Main Backend  
+cd backend
+venv\scripts\activate
+python main.py
+
+# Terminal 3: Start Frontend
+cd frontend
+venv\scripts\activate
+npm run dev

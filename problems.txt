@@ -1,0 +1,20 @@
+1) test scraping
+2) remove irrelvent stuff: test roadmap navigation, goverment course scraper
+3) random question generator from gemini using missing skills
+4) logs skills and text scraped from resume and what topics is missing that needs to be scraped courses to be given 
+5) use gemini to understand the context of each scraped link to see if its relevent if not then dont give it, making sure it has the documents and videos and other relevent stuff present
+6) see why the help and dispute part is not working 
+
+ask me for all the precice details and no room for assumptions
+
+1) @https://bharatskills.gov.in/Home/CTS is the link for test
+the skills for testing are the missing skills that the user doesnt have, this is found after the user uploads his resume and the skills not there that the company wants.
+i want you to update the current scrapping logic for this so scrape this site and get all the links with div with id ="parent" and class="row", use gemini to read and see which is the most relevent links by reading the text inside it, then when you go inside the link 
+2) remove entire test roadmap navigation and goverment course scraper with class class="px-6 py-3 bg-purple-600 text-white rounded-lg hover:bg-purple-700 font-semibold"
+3) a total of 10q is to be given for the topics that are required for the company, it should be MCQ so strcture it well, the questions should be there in the same place as usual
+4) skills extracted, missing skills, scraped courses in a proper format, no need to store only show it in the way that is standard, only for debugging
+5) do relevance, content quality, availability of materials, it should be completly filtered out, for now get teh relvence of the top 3 sites that and give the one with the highest relevence for now, also print the relevence score for reference.
+6) Sorry, I encountered an error. Please try again or contact support. is the error that i got.
+
+
+1) UI looks shit should be professional, testing should be properly scraped and made

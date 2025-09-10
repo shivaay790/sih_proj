@@ -17,6 +17,7 @@ from simple_scraper import generate_roadmap
 
 # Import internship recommender
 from internship_recommender import InternshipRecommender
+from question_generator import question_generator
 
 app = FastAPI(title="Recommendation System API")
 
@@ -128,69 +129,7 @@ def load_companies():
 
 COMPANIES = load_companies()
 
-# Test questions data
-TEST_QUESTIONS = [
-    {
-        "id": 1,
-        "question": "What is the primary purpose of Python's list comprehension?",
-        "options": ["Memory optimization", "Code readability", "Creating lists concisely", "Error handling"],
-        "correct_answer": 2
-    },
-    {
-        "id": 2,
-        "question": "Which Scikit-learn function is used for splitting datasets?",
-        "options": ["train_test_split", "data_split", "split_data", "divide_dataset"],
-        "correct_answer": 0
-    },
-    {
-        "id": 3,
-        "question": "What is a neural network layer?",
-        "options": ["A single neuron", "A group of neurons", "An activation function", "A loss function"],
-        "correct_answer": 1
-    },
-    {
-        "id": 4,
-        "question": "In Prolog, what does ':-' represent?",
-        "options": ["Assignment", "Implication", "Equality", "Comment"],
-        "correct_answer": 1
-    },
-    {
-        "id": 5,
-        "question": "What is encapsulation in OOP?",
-        "options": ["Inheritance", "Data hiding", "Polymorphism", "Abstraction"],
-        "correct_answer": 1
-    },
-    {
-        "id": 6,
-        "question": "Which Python library is commonly used for data manipulation?",
-        "options": ["NumPy", "Pandas", "Matplotlib", "Scikit-learn"],
-        "correct_answer": 1
-    },
-    {
-        "id": 7,
-        "question": "What is overfitting in machine learning?",
-        "options": ["Model too simple", "Model too complex", "Insufficient data", "Wrong algorithm"],
-        "correct_answer": 1
-    },
-    {
-        "id": 8,
-        "question": "What is backpropagation used for?",
-        "options": ["Data preprocessing", "Model training", "Feature selection", "Model evaluation"],
-        "correct_answer": 1
-    },
-    {
-        "id": 9,
-        "question": "In Prolog, what is a fact?",
-        "options": ["A rule", "A query", "A statement", "A variable"],
-        "correct_answer": 2
-    },
-    {
-        "id": 10,
-        "question": "What is polymorphism in OOP?",
-        "options": ["Data hiding", "Code reusability", "Multiple forms", "Inheritance"],
-        "correct_answer": 2
-    }
-]
+# Hardcoded test questions removed - now using dynamic question generation
 
 # Google required skills (loaded from database)
 def get_google_required_skills():
@@ -214,24 +153,9 @@ def get_google_required_skills():
 
 GOOGLE_REQUIRED_SKILLS = get_google_required_skills()
 
-# User's current skills (assumed)
-USER_SKILLS = ["Python", "Scikit-learn ML", "Deep Learning"]
+# User skills are now extracted from parsed resume - no hardcoded values
 
-# Roadmap data for missing skills
-ROADMAP_DATA = {
-    "Prolog Programming": {
-        "course_title": "Prolog Programming Course",
-        "platform": "Swayam",
-        "duration": "12 weeks",
-        "link": "https://onlinecourses.swayam2.ac.in/nou25_cs21/preview"
-    },
-    "OOPS": {
-        "course_title": "Object-Oriented Programming",
-        "platform": "Skill India Digital",
-        "duration": "3 weeks",
-        "link": "https://www.skillindiadigital.gov.in/courses/detail/f1b2cf37-b70d-404c-8a8a-0d406f36cf1a"
-    }
-}
+# Roadmap data is now generated dynamically through web scraping - no hardcoded values
 
 @app.get("/")
 async def root():
@@ -242,63 +166,111 @@ async def get_companies():
     """Get all companies"""
     return COMPANIES
 
-@app.get("/test-questions", response_model=List[TestQuestion])
-async def get_test_questions():
-    """Get test questions for Google application"""
-    return TEST_QUESTIONS
+@app.post("/test-questions")
+async def get_test_questions(request: dict):
+    """Generate dynamic test questions based on missing skills and company"""
+    try:
+        missing_skills = request.get('missing_skills', [])
+        company_name = request.get('company_name', 'Company')
+        
+        if not missing_skills:
+            raise HTTPException(status_code=400, detail="Missing skills are required")
+        
+        print(f"🎯 Generating dynamic test questions for skills: {missing_skills}")
+        print(f"🏢 Company: {company_name}")
+        
+        # Generate questions using Gemini
+        questions = question_generator.generate_mcq_questions(missing_skills, company_name)
+        
+        if not questions:
+            raise HTTPException(status_code=500, detail="Failed to generate questions")
+        
+        # Convert to the format expected by the frontend
+        formatted_questions = []
+        for i, q in enumerate(questions):
+            formatted_questions.append({
+                "id": i + 1,
+                "question": q.get('question', ''),
+                "options": [
+                    q.get('options', {}).get('A', ''),
+                    q.get('options', {}).get('B', ''),
+                    q.get('options', {}).get('C', ''),
+                    q.get('options', {}).get('D', '')
+                ],
+                "correct_answer": ['A', 'B', 'C', 'D'].index(q.get('correct_answer', 'A')),
+                "skill": q.get('skill', ''),
+                "difficulty": q.get('difficulty', ''),
+                "explanation": q.get('explanation', '')
+            })
+        
+        return formatted_questions
+        
+    except Exception as e:
+        print(f"❌ Error generating test questions: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
 
 @app.post("/submit-test")
 async def submit_test(test_submission: TestSubmission, parsed_resume: Optional[ParsedResume] = None):
     """Submit test answers and get roadmap"""
-    # Use parsed resume skills if available, otherwise use default
+    # Use parsed resume skills if available, otherwise return error
     if parsed_resume:
         user_skills = [skill['skill'] for skill in parsed_resume.skills]
     else:
-        user_skills = USER_SKILLS
+        raise HTTPException(status_code=400, detail="Parsed resume data is required")
     
-    missing_skills = []
-    
+    # Find missing skills
+    missing_skills_list = []
     for skill in GOOGLE_REQUIRED_SKILLS:
         if skill not in user_skills:
-            if skill in ROADMAP_DATA:
-                roadmap_info = ROADMAP_DATA[skill]
-                missing_skills.append(SkillGap(
-                    skill=skill,
-                    course_title=roadmap_info["course_title"],
-                    platform=roadmap_info["platform"],
-                    duration=roadmap_info["duration"],
-                    link=roadmap_info["link"]
-                ))
+            missing_skills_list.append(skill)
     
-    summary = "These courses will help you cover missing skills required by Google."
+    if not missing_skills_list:
+        return RoadmapResponse(missing_skills=[], summary="You have all the required skills!")
     
+    # Generate basic roadmap response (can be enhanced with dynamic scraping later)
+    missing_skills = []
+    for skill in missing_skills_list:
+        missing_skills.append(SkillGap(
+            skill=skill,
+            course_title=f"Course for {skill}",
+            platform="Government Portal",
+            duration="Varies",
+            link="#"
+        ))
+    
+    summary = f"Dynamic roadmap generated for {len(missing_skills_list)} missing skills."
     return RoadmapResponse(missing_skills=missing_skills, summary=summary)
 
 @app.post("/skip-test")
 async def skip_test(parsed_resume: Optional[ParsedResume] = None):
     """Skip test and get roadmap directly"""
-    # Use parsed resume skills if available, otherwise use default
+    # Use parsed resume skills if available, otherwise return error
     if parsed_resume and hasattr(parsed_resume, 'skills'):
         user_skills = [skill['skill'] for skill in parsed_resume.skills]
     else:
-        user_skills = USER_SKILLS
+        raise HTTPException(status_code=400, detail="Parsed resume data is required")
     
-    missing_skills = []
-    
+    # Find missing skills
+    missing_skills_list = []
     for skill in GOOGLE_REQUIRED_SKILLS:
         if skill not in user_skills:
-            if skill in ROADMAP_DATA:
-                roadmap_info = ROADMAP_DATA[skill]
-                missing_skills.append(SkillGap(
-                    skill=skill,
-                    course_title=roadmap_info["course_title"],
-                    platform=roadmap_info["platform"],
-                    duration=roadmap_info["duration"],
-                    link=roadmap_info["link"]
-                ))
+            missing_skills_list.append(skill)
     
-    summary = "These courses will help you cover missing skills required by Google."
+    if not missing_skills_list:
+        return RoadmapResponse(missing_skills=[], summary="You have all the required skills!")
     
+    # Generate basic roadmap response (can be enhanced with dynamic scraping later)
+    missing_skills = []
+    for skill in missing_skills_list:
+        missing_skills.append(SkillGap(
+            skill=skill,
+            course_title=f"Course for {skill}",
+            platform="Government Portal",
+            duration="Varies",
+            link="#"
+        ))
+    
+    summary = f"Dynamic roadmap generated for {len(missing_skills_list)} missing skills."
     return RoadmapResponse(missing_skills=missing_skills, summary=summary)
 
 @app.post("/parse-resume", response_model=ParsedResume)
@@ -623,6 +595,31 @@ async def analyze_skill_gaps(company_id: int, candidate_id: int):
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error analyzing skill gaps: {str(e)}")
+
+@app.post("/generate-questions")
+async def generate_questions(request: dict):
+    """Generate MCQ questions for missing skills using Gemini"""
+    try:
+        missing_skills = request.get('missing_skills', [])
+        company_name = request.get('company_name', 'Company')
+        
+        if not missing_skills:
+            raise HTTPException(status_code=400, detail="Missing skills are required")
+        
+        print(f"🎯 Generating questions for skills: {missing_skills}")
+        
+        # Generate questions using Gemini
+        questions = question_generator.generate_mcq_questions(missing_skills, company_name)
+        
+        return {
+            "questions": questions,
+            "total_questions": len(questions),
+            "skills_covered": missing_skills
+        }
+        
+    except Exception as e:
+        print(f"❌ Error generating questions: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
 
 if __name__ == "__main__":
     uvicorn.run(app, host="0.0.0.0", port=8000)

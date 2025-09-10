@@ -1,0 +1,9 @@
+voice chatbot: full context, even if the person doenst know how to use the site,
+Unified Conversational and Dispute Bot (Multilingual chat or voice): This has access to student’s records, tests, 
+everything. A candidate can ask and raise a dispute about anything they think wasn't right. This bot can also act 
+as a feedback giver about why the candidate was rejected with exact quantitative reasons ex: skills did not match, 
+location, etc. It is going to raise a query to human executives if candidates is unsatisfied.
+
+add in nav bar like a properly, if the user goes out of the main screen goes outside it then we add in the bottom right corner, 
+data of bot: RAG + website realted details, user details(resume, what he had that others dint), performance breakdown
+data of user: resume, detail of correct and incorrect answers (simulate data for user 1 having all of these stuff)

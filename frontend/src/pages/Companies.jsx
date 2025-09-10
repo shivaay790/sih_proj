@@ -1,22 +1,23 @@
 import React, { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import axios from 'axios'
+import { useRoadmap } from '../contexts/RoadmapContext'
 import CompanyCard from '../components/CompanyCard'
 import ResumeParsingModal from '../components/ResumeParsingModal'
 import TestModal from '../components/TestModal'
 import RoadmapModal from '../components/RoadmapModal'
-import ScraperModal from '../components/ScraperModal'
+import GovernmentCard from '../components/GovernmentCard'
 
 const API_BASE_URL = 'http://localhost:8000'
 
 const Companies = () => {
   const navigate = useNavigate()
+  const { startLoading, stopLoading, setRoadmap } = useRoadmap()
   const [companies, setCompanies] = useState([])
   const [loading, setLoading] = useState(true)
   const [showResumeModal, setShowResumeModal] = useState(false)
   const [showTestModal, setShowTestModal] = useState(false)
   const [showRoadmapModal, setShowRoadmapModal] = useState(false)
-  const [showScraperModal, setShowScraperModal] = useState(false)
   const [roadmapData, setRoadmapData] = useState(null)
   const [parsedResume, setParsedResume] = useState(null)
   const [selectedCompanyId, setSelectedCompanyId] = useState(null)
@@ -81,7 +82,10 @@ const Companies = () => {
     console.log("=" * 80)
     console.log(`📋 Selected Company ID: ${selectedCompanyId}`)
     console.log(`📄 Parsed Resume Data:`, parsedResume)
-    console.log(`🔗 API Endpoint: ${API_BASE_URL}/recommend-internship-structured`)
+    console.log(`🔗 API Endpoint: ${API_BASE_URL}/recommend-internship-ui`)
+    
+    // Start loading state
+    startLoading()
     
     try {
       console.log("📤 Sending POST request to backend...")
@@ -91,7 +95,7 @@ const Companies = () => {
       }
       console.log("📦 Request payload:", requestPayload)
       
-      const response = await axios.post(`${API_BASE_URL}/recommend-internship-structured`, requestPayload)
+      const response = await axios.post(`${API_BASE_URL}/recommend-internship-ui`, requestPayload)
       
       console.log("📥 Received response from backend:")
       console.log("   Status:", response.status)
@@ -108,7 +112,9 @@ const Companies = () => {
       
       console.log("🧭 Navigating to roadmap page...")
       console.log("📊 Data being passed to roadmap:", response.data.structured_data)
-      // Navigate to new roadmap page with the structured data
+      
+      // Store data in context and navigate
+      setRoadmap(response.data.structured_data)
       navigate('/roadmap', { 
         state: { 
           recommendationData: response.data.structured_data 
@@ -124,6 +130,9 @@ const Companies = () => {
       console.error("   Error message:", error.message)
       console.error("   Error response:", error.response?.data)
       console.error("   Error status:", error.response?.status)
+      
+      // Stop loading on error
+      stopLoading()
       alert('Error fetching recommendation. Please try again.')
     }
   }
@@ -133,51 +142,6 @@ const Companies = () => {
     setRoadmapData(null)
   }
 
-  // Test function to directly navigate to roadmap with sample data
-  const testRoadmapNavigation = () => {
-    console.log("🧪 Testing roadmap navigation with sample data...")
-    const sampleData = {
-      roadmapTitle: "Test Company Internship Skill Development Roadmap",
-      generatedAt: new Date().toISOString(),
-      company: {
-        name: "Test Company",
-        requirements: ["Python", "Machine Learning"]
-      },
-      candidate: {
-        name: "Test User",
-        skills: ["JavaScript"]
-      },
-      recommendations: [
-        {
-          id: 1,
-          rank: 1,
-          title: "Python Fundamentals",
-          description: "Learn Python programming basics",
-          duration: "2-4 weeks",
-          category: "Programming",
-          relevance: 0.9,
-          resources: [
-            {
-              title: "Python for Beginners",
-              provider: "Coursera",
-              url: "https://coursera.org/python-basics",
-              type: "course"
-            }
-          ],
-          tags: ["Beginner", "Programming"],
-          prerequisites: []
-        }
-      ],
-      summary: "Complete 1 skill to meet Test Company requirements",
-      totalSteps: 1
-    }
-    
-    navigate('/roadmap', { 
-      state: { 
-        recommendationData: sampleData 
-      } 
-    })
-  }
 
 
   if (loading) {
@@ -189,38 +153,92 @@ const Companies = () => {
   }
 
   return (
-    <div className="max-w-7xl mx-auto">
-      <div className="text-center mb-8">
-        <h1 className="text-3xl font-bold text-gray-900 mb-4">
-          Available Companies
-        </h1>
-        <p className="text-lg text-gray-600 mb-4">
-          Explore opportunities and apply to companies that match your skills
-        </p>
-        <div className="flex gap-4 justify-center">
-          <button
-            onClick={() => setShowScraperModal(true)}
-            className="px-6 py-3 bg-purple-600 text-white rounded-lg hover:bg-purple-700 font-semibold"
-          >
-            🕷️ Government Course Scraper
-          </button>
-          <button
-            onClick={testRoadmapNavigation}
-            className="px-6 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 font-semibold"
-          >
-            🧪 Test Roadmap Navigation
-          </button>
+    <div className="bg-white">
+      {/* Header Section */}
+      <div 
+        className="bg-gradient-to-r from-blue-600 to-blue-800 text-white relative"
+        style={{
+          backgroundImage: 'url(/assets/image_copy_3.png)',
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+          backgroundRepeat: 'no-repeat'
+        }}
+      >
+        {/* Overlay for better text readability */}
+        <div className="absolute inset-0 bg-gradient-to-r from-blue-600/80 to-blue-800/80"></div>
+        <div className="relative z-10">
+        <div className="container mx-auto px-4 py-12">
+          <div className="text-center">
+            <h1 className="text-4xl font-bold mb-4">
+              Government Departments
+            </h1>
+            <p className="text-xl text-blue-100 mb-8 max-w-4xl mx-auto">
+              Various government departments and ministries offering internship opportunities
+            </p>
+            <div className="grid md:grid-cols-3 gap-6 text-center">
+              <div className="bg-white bg-opacity-10 rounded-lg p-4">
+                <div className="text-3xl font-bold mb-2">{companies.length}</div>
+                <div className="text-blue-100">Government Departments</div>
+              </div>
+              <div className="bg-white bg-opacity-10 rounded-lg p-4">
+                <div className="text-3xl font-bold mb-2">50+</div>
+                <div className="text-blue-100">Government Departments</div>
+              </div>
+              <div className="bg-white bg-opacity-10 rounded-lg p-4">
+                <div className="text-3xl font-bold mb-2">1000+</div>
+                <div className="text-blue-100">Available Positions</div>
+              </div>
+            </div>
+          </div>
+        </div>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-        {companies.map((company) => (
-          <CompanyCard
-            key={company.id}
-            company={company}
-            onApply={() => handleApply(company)}
+      {/* Main Content */}
+      <div className="container mx-auto px-4 py-12">
+
+        {/* Quick Info Cards */}
+        <div className="grid md:grid-cols-3 gap-6 mb-12">
+          <GovernmentCard
+            icon="🏛️"
+            title="Government Sector"
+            description="Opportunities in various government departments and ministries"
+            variant="primary"
           />
-        ))}
+          <GovernmentCard
+            icon="🏢"
+            title="Private Sector"
+            description="Leading technology companies and startups"
+            variant="success"
+          />
+          <GovernmentCard
+            icon="🎓"
+            title="Educational Institutions"
+            description="Research opportunities in premier institutes"
+            variant="warning"
+          />
+        </div>
+
+        {/* Companies Grid */}
+        <div className="mb-8">
+          <div className="text-center mb-8">
+            <h2 className="text-3xl font-bold text-gray-800 mb-4">
+              Available Opportunities
+            </h2>
+            <p className="text-lg text-gray-600 max-w-3xl mx-auto">
+              Browse through government departments and find the perfect internship opportunity
+            </p>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+          {companies.map((company) => (
+            <CompanyCard
+              key={company.id}
+              company={company}
+              onApply={() => handleApply(company)}
+            />
+          ))}
+          </div>
+        </div>
       </div>
 
       {/* Modals */}
@@ -236,21 +254,19 @@ const Companies = () => {
           onSubmit={handleTestSubmit}
           onSkip={handleTestSkip}
           onClose={() => setShowTestModal(false)}
+          parsedResume={parsedResume}
+          companyId={selectedCompanyId}
+          companyName={companies.find(c => c.id === selectedCompanyId)?.name}
         />
       )}
 
-      {showRoadmapModal && roadmapData && (
-        <RecommendationRoadmap
-          recommendationData={roadmapData}
+      {showRoadmapModal && (
+        <RoadmapModal
+          roadmapData={roadmapData}
           onClose={handleCloseRoadmap}
         />
       )}
 
-      {showScraperModal && (
-        <ScraperModal
-          onClose={() => setShowScraperModal(false)}
-        />
-      )}
 
     </div>
   )

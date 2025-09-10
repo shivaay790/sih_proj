@@ -3,19 +3,61 @@ import axios from 'axios'
 
 const API_BASE_URL = 'http://localhost:8000'
 
-const TestModal = ({ onSubmit, onSkip, onClose }) => {
+const TestModal = ({ onSubmit, onSkip, onClose, parsedResume, companyId, companyName }) => {
   const [questions, setQuestions] = useState([])
   const [currentQuestion, setCurrentQuestion] = useState(0)
   const [answers, setAnswers] = useState([])
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    fetchQuestions()
-  }, [])
+    if (parsedResume && companyId) {
+      fetchQuestions()
+    } else {
+      console.error('Missing required data: parsedResume or companyId')
+      setLoading(false)
+    }
+  }, [parsedResume, companyId])
 
   const fetchQuestions = async () => {
     try {
-      const response = await axios.get(`${API_BASE_URL}/test-questions`)
+      // Extract missing skills from parsed resume
+      const userSkills = parsedResume.skills.map(skill => skill.skill)
+      
+      // Get company requirements to find missing skills
+      const companyResponse = await axios.get(`${API_BASE_URL}/database/companies`)
+      const company = companyResponse.data.companies.find(c => c.id === companyId)
+      
+      if (!company) {
+        throw new Error('Company not found')
+      }
+      
+      const requiredSkills = company.internship_requirements || []
+      const missingSkills = requiredSkills.filter(skill => 
+        !userSkills.some(userSkill => 
+          userSkill.toLowerCase().includes(skill.toLowerCase()) || 
+          skill.toLowerCase().includes(userSkill.toLowerCase())
+        )
+      )
+      
+      console.log('User skills:', userSkills)
+      console.log('Required skills:', requiredSkills)
+      console.log('Missing skills:', missingSkills)
+      
+      let response;
+      if (missingSkills.length === 0) {
+        console.log('No missing skills found, using all required skills for questions')
+        // If no missing skills, use all required skills for questions
+        response = await axios.post(`${API_BASE_URL}/test-questions`, {
+          missing_skills: requiredSkills,
+          company_name: companyName || company.company_name
+        })
+      } else {
+        response = await axios.post(`${API_BASE_URL}/test-questions`, {
+          missing_skills: missingSkills,
+          company_name: companyName || company.company_name
+        })
+      }
+      
       setQuestions(response.data)
       setAnswers(new Array(response.data.length).fill(-1))
     } catch (error) {
@@ -78,131 +120,162 @@ const TestModal = ({ onSubmit, onSkip, onClose }) => {
   const question = questions[currentQuestion]
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-      <div className="bg-white rounded-lg p-8 max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto">
-        {/* Header */}
-        <div className="flex justify-between items-center mb-6">
-          <h3 className="text-xl font-semibold text-gray-900">
-            Skill Assessment Test
-          </h3>
-          <button
-            onClick={onClose}
-            className="text-gray-400 hover:text-gray-600"
-          >
-            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+      <div className="bg-white rounded-lg shadow-xl max-w-4xl w-full max-h-[90vh] overflow-hidden">
+        {/* Government Header */}
+        <div 
+          className="text-white p-6 relative"
+          style={{
+            backgroundImage: 'url(/assets/image_copy_3.png)',
+            backgroundSize: 'cover',
+            backgroundPosition: 'center',
+            backgroundRepeat: 'no-repeat'
+          }}
+        >
+          {/* Light overlay for better text readability */}
+          <div className="absolute inset-0 bg-black/20"></div>
+          <div className="relative z-10">
+            <div className="flex justify-between items-center">
+              <div>
+                <h3 className="text-2xl font-bold">
+                  Skill Assessment Test
+                </h3>
+                <p className="text-blue-100 mt-1">
+                  Government of India - Ministry of Education
+                </p>
+              </div>
+              <button
+                onClick={onClose}
+                className="text-white hover:text-blue-200 transition-colors"
+              >
+                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+          </div>
         </div>
 
-        {/* Progress */}
-        <div className="mb-6">
-          <div className="flex justify-between text-sm text-gray-600 mb-2">
-            <span>Question {currentQuestion + 1} of {questions.length}</span>
-            <span>{Math.round(((currentQuestion + 1) / questions.length) * 100)}%</span>
-          </div>
-          <div className="w-full bg-gray-200 rounded-full h-2">
-            <div 
-              className="bg-primary-600 h-2 rounded-full transition-all duration-300"
-              style={{ width: `${((currentQuestion + 1) / questions.length) * 100}%` }}
-            ></div>
-          </div>
-        </div>
+        {/* Test Content */}
+        <div className="p-6 overflow-y-auto max-h-[calc(90vh-120px)]">
 
-        {/* Question */}
-        <div className="mb-6">
-          <h4 className="text-lg font-medium text-gray-900 mb-4">
-            {question.question}
-          </h4>
-          
-          <div className="space-y-3">
-            {question.options.map((option, index) => (
-              <label
-                key={index}
-                className={`flex items-center p-3 rounded-lg border cursor-pointer transition-colors ${
-                  answers[currentQuestion] === index
-                    ? 'border-primary-500 bg-primary-50'
-                    : 'border-gray-200 hover:border-gray-300'
+          {/* Progress */}
+          <div className="mb-6">
+            <div className="flex justify-between text-sm text-gray-600 mb-2">
+              <span className="font-medium">Question {currentQuestion + 1} of {questions.length}</span>
+              <span className="font-medium">{Math.round(((currentQuestion + 1) / questions.length) * 100)}% Complete</span>
+            </div>
+            <div className="w-full bg-gray-200 rounded-full h-3">
+              <div 
+                className="bg-blue-600 h-3 rounded-full transition-all duration-300"
+                style={{ width: `${((currentQuestion + 1) / questions.length) * 100}%` }}
+              ></div>
+            </div>
+          </div>
+
+          {/* Question */}
+          <div className="mb-8">
+            <div className="bg-gray-50 rounded-lg p-6 mb-6">
+              <h4 className="text-xl font-semibold text-gray-900 mb-2">
+                {question.question}
+              </h4>
+              {question.skill && (
+                <div className="inline-block bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded-full">
+                  {question.skill}
+                </div>
+              )}
+            </div>
+            
+            <div className="space-y-3">
+              {question.options.map((option, index) => (
+                <label
+                  key={index}
+                  className={`flex items-center p-4 rounded-lg border cursor-pointer transition-all duration-200 ${
+                    answers[currentQuestion] === index
+                      ? 'border-blue-500 bg-blue-50 shadow-md'
+                      : 'border-gray-200 hover:border-blue-300 hover:bg-gray-50'
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name={`question-${currentQuestion}`}
+                    value={index}
+                    checked={answers[currentQuestion] === index}
+                    onChange={() => handleAnswerSelect(index)}
+                    className="sr-only"
+                  />
+                  <div className={`w-5 h-5 rounded-full border-2 mr-4 flex items-center justify-center ${
+                    answers[currentQuestion] === index
+                      ? 'border-blue-500 bg-blue-500'
+                      : 'border-gray-300'
+                  }`}>
+                    {answers[currentQuestion] === index && (
+                      <div className="w-2 h-2 bg-white rounded-full"></div>
+                    )}
+                  </div>
+                  <span className="text-gray-700 font-medium">{option}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+
+          {/* Navigation */}
+          <div className="flex justify-between items-center pt-6 border-t border-gray-200">
+            <div className="flex space-x-3">
+              <button
+                onClick={handlePrevious}
+                disabled={currentQuestion === 0}
+                className={`px-6 py-2 rounded-lg font-medium transition-colors ${
+                  currentQuestion === 0
+                    ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
+                    : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
                 }`}
               >
-                <input
-                  type="radio"
-                  name={`question-${currentQuestion}`}
-                  value={index}
-                  checked={answers[currentQuestion] === index}
-                  onChange={() => handleAnswerSelect(index)}
-                  className="sr-only"
-                />
-                <div className={`w-4 h-4 rounded-full border-2 mr-3 flex items-center justify-center ${
-                  answers[currentQuestion] === index
-                    ? 'border-primary-500'
-                    : 'border-gray-300'
-                }`}>
-                  {answers[currentQuestion] === index && (
-                    <div className="w-2 h-2 bg-primary-500 rounded-full"></div>
-                  )}
-                </div>
-                <span className="text-gray-700">{option}</span>
-              </label>
+                Previous
+              </button>
+              
+              {currentQuestion < questions.length - 1 ? (
+                <button
+                  onClick={handleNext}
+                  className="px-6 py-2 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition-colors"
+                >
+                  Next
+                </button>
+              ) : (
+                <button
+                  onClick={handleSubmit}
+                  className="px-6 py-2 bg-green-600 text-white rounded-lg font-medium hover:bg-green-700 transition-colors"
+                >
+                  Submit Test
+                </button>
+              )}
+            </div>
+
+            <button
+              onClick={onSkip}
+              className="px-6 py-2 text-gray-600 hover:text-gray-800 font-medium border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
+            >
+              Skip Test
+            </button>
+          </div>
+
+          {/* Question Navigation Dots */}
+          <div className="flex justify-center mt-6 space-x-2">
+            {questions.map((_, index) => (
+              <button
+                key={index}
+                onClick={() => setCurrentQuestion(index)}
+                className={`w-3 h-3 rounded-full transition-colors ${
+                  index === currentQuestion
+                    ? 'bg-blue-600'
+                    : answers[index] !== -1
+                    ? 'bg-green-500'
+                    : 'bg-gray-300'
+                }`}
+                title={`Question ${index + 1}${answers[index] !== -1 ? ' (Answered)' : ''}`}
+              />
             ))}
           </div>
-        </div>
-
-        {/* Navigation */}
-        <div className="flex justify-between items-center">
-          <div className="flex space-x-3">
-            <button
-              onClick={handlePrevious}
-              disabled={currentQuestion === 0}
-              className={`px-4 py-2 rounded-md font-medium ${
-                currentQuestion === 0
-                  ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
-                  : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
-              }`}
-            >
-              Previous
-            </button>
-            
-            {currentQuestion < questions.length - 1 ? (
-              <button
-                onClick={handleNext}
-                className="px-4 py-2 bg-primary-600 text-white rounded-md font-medium hover:bg-primary-700"
-              >
-                Next
-              </button>
-            ) : (
-              <button
-                onClick={handleSubmit}
-                className="px-4 py-2 bg-green-600 text-white rounded-md font-medium hover:bg-green-700"
-              >
-                Submit Test
-              </button>
-            )}
-          </div>
-
-          <button
-            onClick={onSkip}
-            className="px-4 py-2 text-gray-600 hover:text-gray-800 font-medium"
-          >
-            Skip Test
-          </button>
-        </div>
-
-        {/* Question Navigation Dots */}
-        <div className="flex justify-center mt-6 space-x-2">
-          {questions.map((_, index) => (
-            <button
-              key={index}
-              onClick={() => setCurrentQuestion(index)}
-              className={`w-3 h-3 rounded-full transition-colors ${
-                index === currentQuestion
-                  ? 'bg-primary-600'
-                  : answers[index] !== -1
-                  ? 'bg-green-400'
-                  : 'bg-gray-300'
-              }`}
-            />
-          ))}
         </div>
       </div>
     </div>

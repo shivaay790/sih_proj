@@ -15,25 +15,25 @@ from selenium.webdriver.chrome.service import Service
 from selenium.webdriver.chrome.options import Options
 from selenium.common.exceptions import TimeoutException, NoSuchElementException
 import time
+import requests
+from dotenv import load_dotenv
+
+load_dotenv()
 
 class InternshipRecommender:
     def __init__(self):
         self.driver = None
         self.setup_driver()
         
-        # Government portals to search (only NDL for beta testing)
+        # Government portals to search (BharatSkills with Gemini validation)
         self.portals = [
-            # {
-            #     "name": "Swayam",
-            #     "url": "https://swayam.gov.in/explorer",
-            #     "search_selector": "div.mat-mdc-form-field-infix input",
-            #     "result_selector": ".col-xl-4.col-lg-6.col-md-6.col-12"
-            # },
             {
-                "name": "NDL",
-                "url": "https://www.ndl.gov.in/he_search",
-                "search_selector": "input.form-control.dropdown-toggle.input-search",
-                "result_selector": "a"
+                "name": "BharatSkills",
+                "url": "https://bharatskills.gov.in/Home/CTS",
+                "search_selector": "input[type='search'], input[name='search'], input[placeholder*='search'], input[placeholder*='Search']",
+                "result_selector": "#parent .row, .row, .course-item, .card, .course-card",
+                "title_selector": "h3, h4, .title, .course-title",
+                "link_selector": "a"
             }
         ]
 
@@ -247,13 +247,180 @@ class InternshipRecommender:
                 print("⚠️  Could not get page source length")
             
             # Handle different portals based on their specific logic
-            if portal['name'] == 'NDL':
+            if portal['name'] == 'BharatSkills':
+                return self._extract_bharatskills_results(skill, portal)
+            elif portal['name'] == 'NDL':
                 return self._extract_ndli_results(skill, portal)
             else:
                 return self._extract_card_results(skill, portal)
                 
         except Exception as e:
             print(f"❌ Error searching {portal['name']} for '{skill}': {e}")
+            return []
+
+    def _extract_bharatskills_results(self, skill: str, portal: Dict[str, Any]) -> List[Dict[str, Any]]:
+        """Extract results from BharatSkills portal with improved filtering"""
+        try:
+            print(f"🔍 Extracting BharatSkills results for '{skill}'...")
+            
+            # Wait for page to load completely
+            time.sleep(3)
+            
+            # Try to find course-specific content
+            selectors_to_try = [
+                # Look for course cards or training modules
+                ".course-card",
+                ".training-card", 
+                ".skill-card",
+                ".module-card",
+                # Look for content areas
+                "#content .row",
+                ".content .row",
+                ".main-content .row",
+                # Look for specific course links
+                "a[href*='course']",
+                "a[href*='training']",
+                "a[href*='skill']",
+                "a[href*='module']",
+                # Fallback to general rows but filter better
+                ".row"
+            ]
+            
+            result_elements = []
+            for selector in selectors_to_try:
+                try:
+                    elements = self.driver.find_elements(By.CSS_SELECTOR, selector)
+                    if elements:
+                        print(f"✅ Found {len(elements)} elements with selector: {selector}")
+                        result_elements = elements
+                        break
+                except:
+                    continue
+            
+            if not result_elements:
+                print("⚠️ No results found with any selector")
+                return []
+            
+            courses = []
+            # Filter out navigation and irrelevant content
+            navigation_keywords = [
+                'contact', 'home', 'about', 'login', 'register', 'help', 'support',
+                'privacy', 'terms', 'sitemap', 'feedback', 'news', 'events',
+                'skip to', 'main content', 'screen reader', 'accessibility'
+            ]
+            
+            for i, element in enumerate(result_elements[:15]):  # Check more elements
+                try:
+                    # Extract text content from the element
+                    element_text = element.text.strip().lower()
+                    if not element_text:
+                        continue
+                    
+                    # Skip navigation elements
+                    if any(keyword in element_text for keyword in navigation_keywords):
+                        print(f"🚫 Skipping navigation element: {element_text[:50]}...")
+                        continue
+                    
+                    # Find links within this element
+                    links = element.find_elements(By.TAG_NAME, "a")
+                    if not links:
+                        continue
+                    
+                    # Process each link in the element
+                    for link_element in links:
+                        try:
+                            link_url = link_element.get_attribute('href')
+                            link_text = link_element.text.strip()
+                            
+                            if not link_url or not link_text:
+                                continue
+                            
+                            # Skip navigation links
+                            if any(keyword in link_text.lower() for keyword in navigation_keywords):
+                                continue
+                            
+                            # Skip external links or non-course links
+                            if not any(course_indicator in link_url.lower() for course_indicator in 
+                                     ['course', 'training', 'skill', 'module', 'study', 'learn']):
+                                continue
+                            
+                            # Get full page content for better description
+                            try:
+                                # Click the link to get more content
+                                original_url = self.driver.current_url
+                                self.driver.execute_script("arguments[0].click();", link_element)
+                                time.sleep(2)
+                                
+                                # Get page content
+                                page_content = self.driver.find_element(By.TAG_NAME, "body").text
+                                
+                                # Go back
+                                self.driver.get(original_url)
+                                time.sleep(1)
+                                
+                                # Extract relevant content (first 500 chars)
+                                description = page_content[:500] if page_content else element_text
+                                
+                            except:
+                                description = element_text
+                            
+                            # Create course data
+                            course_data = {
+                                "title": link_text,
+                                "link": link_url,
+                                "description": description,
+                                "provider": "BharatSkills",
+                                "platform": "BharatSkills"
+                            }
+                            
+                            print(f"📝 Found potential course: {link_text}")
+                            print(f"   Link: {link_url}")
+                            print(f"   Description: {description[:100]}...")
+                            
+                            # Validate with Gemini
+                            validation_result = self.validate_link_with_gemini(course_data, skill)
+                            
+                            if validation_result["is_relevant"]:
+                                course_data.update({
+                                    "relevance_score": validation_result["relevance_score"],
+                                    "content_quality": validation_result["content_quality"],
+                                    "materials_available": validation_result["materials_available"],
+                                    "validation_reason": validation_result["reason"]
+                                })
+                                courses.append(course_data)
+                                print(f"✅ Course validated and added (Score: {validation_result['relevance_score']}/10)")
+                            else:
+                                print(f"❌ Course filtered out (Score: {validation_result['relevance_score']}/10)")
+                                print(f"   Reason: {validation_result['reason']}")
+                            
+                            # Stop after finding a few good courses
+                            if len(courses) >= 3:
+                                break
+                                
+                        except Exception as e:
+                            print(f"⚠️ Error processing link: {e}")
+                            continue
+                    
+                    # Stop if we have enough courses
+                    if len(courses) >= 3:
+                        break
+                        
+                except Exception as e:
+                    print(f"⚠️ Error processing element {i}: {e}")
+                    continue
+            
+            # Sort by relevance score and return top 3
+            courses.sort(key=lambda x: x.get('relevance_score', 0), reverse=True)
+            top_courses = courses[:3]
+            
+            print(f"🎯 Returning {len(top_courses)} validated courses for '{skill}'")
+            for course in top_courses:
+                print(f"   - {course['title']} (Score: {course['relevance_score']}/10)")
+            
+            return top_courses
+            
+        except Exception as e:
+            print(f"❌ Error extracting BharatSkills results: {e}")
             return []
     
     def _extract_ndli_results(self, skill: str, portal: Dict[str, Any]) -> List[Dict[str, str]]:
@@ -607,6 +774,93 @@ class InternshipRecommender:
         
         return 0
 
+    def validate_link_with_gemini(self, link_data: Dict[str, Any], skill: str) -> Dict[str, Any]:
+        """Use Gemini to validate link relevance and content quality"""
+        try:
+            gemini_api_key = os.getenv('GEMINI_API_KEY')
+            if not gemini_api_key:
+                print("⚠️ GEMINI_API_KEY not found, skipping validation")
+                return {"relevance_score": 0, "is_relevant": False, "reason": "No API key"}
+            
+            # Prepare content for analysis
+            content_to_analyze = f"""
+            Course Title: {link_data.get('title', 'N/A')}
+            Course Link: {link_data.get('link', 'N/A')}
+            Course Description: {link_data.get('description', 'N/A')}
+            
+            Required Skill: {skill}
+            
+            Please analyze this course and provide:
+            1. Relevance score (0-10) for the skill "{skill}"
+            2. Content quality assessment (Poor/Fair/Good/Excellent)
+            3. Availability of materials (Documents/Videos/Interactive content)
+            4. Brief reason for the score
+            
+            Respond in JSON format:
+            {{
+                "relevance_score": <number>,
+                "content_quality": "<assessment>",
+                "materials_available": ["<material1>", "<material2>"],
+                "reason": "<brief explanation>"
+            }}
+            """
+            
+            # Call Gemini API
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key={gemini_api_key}"
+            
+            payload = {
+                "contents": [{
+                    "parts": [{
+                        "text": content_to_analyze
+                    }]
+                }]
+            }
+            
+            response = requests.post(url, json=payload, timeout=30)
+            
+            if response.status_code == 200:
+                result = response.json()
+                if 'candidates' in result and len(result['candidates']) > 0:
+                    content = result['candidates'][0]['content']['parts'][0]['text']
+                    
+                    # Try to parse JSON response
+                    try:
+                        # Extract JSON from response
+                        import re
+                        json_match = re.search(r'\{.*\}', content, re.DOTALL)
+                        if json_match:
+                            gemini_result = json.loads(json_match.group())
+                            
+                            relevance_score = gemini_result.get('relevance_score', 0)
+                            is_relevant = relevance_score >= 6  # Threshold for relevance
+                            
+                            print(f"🔍 Gemini validation for '{link_data.get('title', 'N/A')}':")
+                            print(f"   Relevance Score: {relevance_score}/10")
+                            print(f"   Content Quality: {gemini_result.get('content_quality', 'N/A')}")
+                            print(f"   Materials: {gemini_result.get('materials_available', [])}")
+                            print(f"   Reason: {gemini_result.get('reason', 'N/A')}")
+                            
+                            return {
+                                "relevance_score": relevance_score,
+                                "is_relevant": is_relevant,
+                                "content_quality": gemini_result.get('content_quality', 'Unknown'),
+                                "materials_available": gemini_result.get('materials_available', []),
+                                "reason": gemini_result.get('reason', 'No reason provided')
+                            }
+                    except json.JSONDecodeError:
+                        print(f"⚠️ Failed to parse Gemini JSON response: {content}")
+                        return {"relevance_score": 0, "is_relevant": False, "reason": "Invalid JSON response"}
+                else:
+                    print("⚠️ No candidates in Gemini response")
+                    return {"relevance_score": 0, "is_relevant": False, "reason": "No response candidates"}
+            else:
+                print(f"⚠️ Gemini API error: {response.status_code} - {response.text}")
+                return {"relevance_score": 0, "is_relevant": False, "reason": f"API error: {response.status_code}"}
+                
+        except Exception as e:
+            print(f"❌ Error validating link with Gemini: {e}")
+            return {"relevance_score": 0, "is_relevant": False, "reason": f"Validation error: {str(e)}"}
+
     def generate_roadmap_new_format(self, candidate: Dict, company: Dict, missing_skills: List[str], skill_courses: Dict[str, List[Dict[str, Any]]]) -> str:
         """Generate roadmap in the new format with top 2 courses per skill"""
         report = []
@@ -874,21 +1128,36 @@ class InternshipRecommender:
         return 4  # Default fallback
 
     def find_courses_for_missing_skills(self, missing_skills: List[str]) -> Dict[str, List[Dict[str, Any]]]:
-        """Find top 2 courses for each missing skill with relevance scoring"""
+        """Find top 2 courses for each missing skill with relevance scoring and detailed logging"""
         skill_courses = {}
         
+        print("\n" + "="*60)
+        print("🔍 COURSE SEARCH DEBUG LOG")
+        print("="*60)
+        print(f"📋 Missing Skills to Search: {missing_skills}")
+        print(f"🌐 Active Portals: {[p['name'] for p in self.portals]}")
+        print("="*60)
+        
         for skill in missing_skills:
-            print(f"\n🎯 Finding courses for: {skill}")
-            
+            print(f"\n🎯 SEARCHING FOR SKILL: {skill}")
+            print("-" * 40)
             all_courses = []
             
             # Search all portals for this skill
             for portal in self.portals:
                 print(f"\n🌐 Searching {portal['name']}...")
+                print(f"   URL: {portal['url']}")
                 results = self.search_course_on_portal(portal, skill)
                 
                 if results:
                     print(f"✅ Found {len(results)} results on {portal['name']}")
+                    # Log each course found
+                    for i, course in enumerate(results, 1):
+                        print(f"      {i}. {course.get('title', 'N/A')}")
+                        print(f"         Link: {course.get('link', 'N/A')}")
+                        print(f"         Relevance: {course.get('relevance_score', 'N/A')}")
+                        if 'validation_reason' in course:
+                            print(f"         Validation: {course['validation_reason']}")
                     all_courses.extend(results)
                 else:
                     print(f"⚠️  No results found on {portal['name']}")
@@ -899,23 +1168,72 @@ class InternshipRecommender:
             if not all_courses:
                 print(f"⚠️  No courses found for {skill}, using fallback data")
                 fallback = self.get_fallback_course_data(skill)
-                all_courses = [{
+                fallback_course = {
                     "title": fallback['title'],
                     "provider": fallback['provider'],
                     "duration": fallback['duration'],
                     "link": fallback['link'],
-                    "relevance_score": 1  # Give fallback a low score
-                }]
+                    "relevance_score": 1,  # Give fallback a low score
+                    "description": f"Fallback course for {skill}",
+                    "platform": "Fallback"
+                }
+                all_courses = [fallback_course]
+                print(f"📝 Using fallback course: {fallback_course['title']}")
             
-            # Sort by relevance score (highest first) and take top 2
-            all_courses.sort(key=lambda x: x['relevance_score'], reverse=True)
-            top_courses = all_courses[:2]  # Take top 2 courses
+            # Sort by relevance score (highest first) and take top 3 for Gemini validation
+            all_courses.sort(key=lambda x: x.get('relevance_score', 0), reverse=True)
+            top_3_courses = all_courses[:3]  # Take top 3 for Gemini validation
+            
+            # Validate top 3 courses with Gemini and select the best one
+            validated_courses = []
+            for course in top_3_courses:
+                try:
+                    validation_result = self.validate_link_with_gemini(course, skill)
+                    if validation_result["is_relevant"]:
+                        course.update({
+                            "gemini_relevance_score": validation_result["relevance_score"],
+                            "content_quality": validation_result["content_quality"],
+                            "materials_available": validation_result["materials_available"],
+                            "validation_reason": validation_result["reason"]
+                        })
+                        validated_courses.append(course)
+                        print(f"✅ Gemini validated: {course['title']} (Score: {validation_result['relevance_score']}/10)")
+                    else:
+                        print(f"❌ Gemini filtered out: {course['title']} (Score: {validation_result['relevance_score']}/10)")
+                except Exception as e:
+                    print(f"⚠️ Gemini validation failed for {course['title']}: {e}")
+                    # If Gemini fails, use the course with original relevance score
+                    course.update({
+                        "gemini_relevance_score": course.get('relevance_score', 1),
+                        "content_quality": "Unknown",
+                        "materials_available": [],
+                        "validation_reason": "Gemini validation failed, using original score"
+                    })
+                    validated_courses.append(course)
+                    print(f"📝 Using course without Gemini validation: {course['title']}")
+            
+            # Sort by Gemini relevance score and take top 1
+            validated_courses.sort(key=lambda x: x.get('gemini_relevance_score', 0), reverse=True)
+            top_courses = validated_courses[:1]  # Take only the best validated course
+            
+            # If no validated courses, use the original top course
+            if not top_courses and all_courses:
+                top_courses = [all_courses[0]]
+                print(f"📝 Using top course without validation: {top_courses[0]['title']}")
             
             skill_courses[skill] = top_courses
-            print(f"📋 Selected top {len(top_courses)} courses for {skill}")
             
-            for i, course in enumerate(top_courses):
-                print(f"   {i+1}. {course['title']} (Score: {course['relevance_score']})")
+            print(f"\n📊 SUMMARY FOR '{skill}':")
+            print(f"   Total courses found: {len(all_courses)}")
+            print(f"   Top courses selected: {len(top_courses)}")
+            
+            # Log final selected courses
+            for i, course in enumerate(top_courses, 1):
+                print(f"   🎯 Selected {i}: {course.get('title', 'N/A')} (Score: {course.get('relevance_score', 'N/A')})")
+        
+        print("\n" + "="*60)
+        print("✅ COURSE SEARCH COMPLETED")
+        print("="*60)
         
         return skill_courses
 

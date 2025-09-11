@@ -36,9 +36,8 @@ const GovernmentFooter = () => {
             <ul className="space-y-2 text-sm">
               <li><a href="https://swayam.gov.in" target="_blank" rel="noopener noreferrer" className="hover:text-blue-300 transition-colors">SWAYAM</a></li>
               <li><a href="https://www.ndl.gov.in" target="_blank" rel="noopener noreferrer" className="hover:text-blue-300 transition-colors">National Digital Library</a></li>
-              <li><a href="https://bharatskills.gov.in" target="_blank" rel="noopener noreferrer" className="hover:text-blue-300 transition-colors">BharatSkills</a></li>
-              <li><a href="https://www.skillindiadigital.gov.in" target="_blank" rel="noopener noreferrer" className="hover:text-blue-300 transition-colors">Skill India Digital</a></li>
               <li><a href="https://nptel.ac.in" target="_blank" rel="noopener noreferrer" className="hover:text-blue-300 transition-colors">NPTEL</a></li>
+              <li><a href="https://www.skillindiadigital.gov.in" target="_blank" rel="noopener noreferrer" className="hover:text-blue-300 transition-colors">Skill India Digital</a></li>
             </ul>
           </div>
 

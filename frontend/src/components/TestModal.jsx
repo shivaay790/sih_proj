@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useCallback } from 'react'
 import axios from 'axios'
 
 const API_BASE_URL = 'http://localhost:8000'
@@ -8,18 +8,24 @@ const TestModal = ({ onSubmit, onSkip, onClose, parsedResume, companyId, company
   const [currentQuestion, setCurrentQuestion] = useState(0)
   const [answers, setAnswers] = useState([])
   const [loading, setLoading] = useState(true)
+  const [questionsFetched, setQuestionsFetched] = useState(false)
 
-  useEffect(() => {
-    if (parsedResume && companyId) {
-      fetchQuestions()
-    } else {
-      console.error('Missing required data: parsedResume or companyId')
-      setLoading(false)
+  const fetchQuestions = useCallback(async () => {
+    console.log("🚨 FETCH QUESTIONS CALLED - Checking if already fetched...")
+    if (questionsFetched) {
+      console.log("🚨 QUESTIONS ALREADY FETCHED - Skipping duplicate call")
+      return
     }
-  }, [parsedResume, companyId])
-
-  const fetchQuestions = async () => {
+    
+    console.log("🚨 STARTING QUESTION FETCH - Will set questionsFetched to true AFTER successful generation")
+    
     try {
+      console.log("📋 PARSED RESUME ANALYSIS:")
+      console.log("   - Resume ID:", parsedResume.id || "N/A")
+      console.log("   - User Name:", parsedResume.name || "N/A")
+      console.log("   - Total Skills Found:", parsedResume.skills?.length || 0)
+      console.log("   - Skills List:", parsedResume.skills?.map(s => s.skill) || [])
+      
       // Extract missing skills from parsed resume
       const userSkills = parsedResume.skills.map(skill => skill.skill)
       
@@ -39,9 +45,12 @@ const TestModal = ({ onSubmit, onSkip, onClose, parsedResume, companyId, company
         )
       )
       
-      console.log('User skills:', userSkills)
-      console.log('Required skills:', requiredSkills)
-      console.log('Missing skills:', missingSkills)
+      console.log("🔍 SKILL ANALYSIS:")
+      console.log("   - Company:", company.name)
+      console.log("   - User Skills:", userSkills)
+      console.log("   - Required Skills:", requiredSkills)
+      console.log("   - Missing Skills:", missingSkills)
+      console.log("   - Skills to Test:", missingSkills.length > 0 ? missingSkills : requiredSkills)
       
       let response;
       if (missingSkills.length === 0) {
@@ -60,12 +69,28 @@ const TestModal = ({ onSubmit, onSkip, onClose, parsedResume, companyId, company
       
       setQuestions(response.data)
       setAnswers(new Array(response.data.length).fill(-1))
+      console.log("✅ QUESTIONS FETCHED SUCCESSFULLY - Count:", response.data.length)
+      console.log("🚨 SETTING questionsFetched to TRUE - No more generation will happen")
+      setQuestionsFetched(true)
     } catch (error) {
       console.error('Error fetching questions:', error)
     } finally {
       setLoading(false)
     }
-  }
+  }, [parsedResume, companyId, questionsFetched])
+
+  useEffect(() => {
+    console.log("🚨 USEEFFECT TRIGGERED - parsedResume:", !!parsedResume, "companyId:", companyId, "questionsFetched:", questionsFetched)
+    if (parsedResume && companyId && !questionsFetched) {
+      console.log("🚨 CALLING FETCH QUESTIONS FROM USEEFFECT")
+      fetchQuestions()
+    } else if (!parsedResume || !companyId) {
+      console.error('Missing required data: parsedResume or companyId')
+      setLoading(false)
+    } else if (questionsFetched) {
+      console.log("🚨 QUESTIONS ALREADY FETCHED - Skipping useEffect call")
+    }
+  }, [parsedResume, companyId, questionsFetched]) // Removed fetchQuestions from dependencies
 
   const handleAnswerSelect = (answerIndex) => {
     const newAnswers = [...answers]

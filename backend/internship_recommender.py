@@ -25,14 +25,38 @@ class InternshipRecommender:
         self.driver = None
         self.setup_driver()
         
-        # Government portals to search (BharatSkills with Gemini validation)
+        # Government portals to search (4 main government education sites)
         self.portals = [
             {
-                "name": "BharatSkills",
-                "url": "https://bharatskills.gov.in/Home/CTS",
-                "search_selector": "input[type='search'], input[name='search'], input[placeholder*='search'], input[placeholder*='Search']",
-                "result_selector": "#parent .row, .row, .course-item, .card, .course-card",
-                "title_selector": "h3, h4, .title, .course-title",
+                "name": "SWAYAM",
+                "url": "https://swayam.gov.in/explorer",
+                "search_selector": "input[type='search'], input[name='search'], input[placeholder*='search'], input[placeholder*='Search'], .search-input",
+                "result_selector": ".course-card, .card, .course-item, .result-item",
+                "title_selector": "h3, h4, .title, .course-title, .card-title",
+                "link_selector": "a"
+            },
+            {
+                "name": "Skill India Digital",
+                "url": "https://www.skillindiadigital.gov.in/courses",
+                "search_selector": "input[type='search'], input[name='search'], input[placeholder*='search'], input[placeholder*='Search'], .search-box",
+                "result_selector": ".course-card, .card, .course-item, .result-item",
+                "title_selector": "h3, h4, .title, .course-title, .card-title",
+                "link_selector": "a"
+            },
+            {
+                "name": "National Digital Library",
+                "url": "https://www.ndl.gov.in/he_search",
+                "search_selector": "input[type='search'], input[name='search'], input[placeholder*='search'], input[placeholder*='Search'], .form-control",
+                "result_selector": ".result-item, .card, .course-item, .search-result",
+                "title_selector": "h3, h4, .title, .course-title, .result-title",
+                "link_selector": "a"
+            },
+            {
+                "name": "NPTEL",
+                "url": "https://nptel.ac.in/courses",
+                "search_selector": "input[type='search'], input[name='search'], input[placeholder*='search'], input[placeholder*='Search'], .search-input",
+                "result_selector": ".course-card, .card, .course-item, .result-item",
+                "title_selector": "h3, h4, .title, .course-title, .card-title",
                 "link_selector": "a"
             }
         ]
@@ -246,44 +270,48 @@ class InternshipRecommender:
             except:
                 print("⚠️  Could not get page source length")
             
-            # Handle different portals based on their specific logic
-            if portal['name'] == 'BharatSkills':
-                return self._extract_bharatskills_results(skill, portal)
-            elif portal['name'] == 'NDL':
-                return self._extract_ndli_results(skill, portal)
-            else:
-                return self._extract_card_results(skill, portal)
+            # Use generic extraction for all portals
+            return self._extract_generic_results(skill, portal)
                 
         except Exception as e:
             print(f"❌ Error searching {portal['name']} for '{skill}': {e}")
             return []
 
-    def _extract_bharatskills_results(self, skill: str, portal: Dict[str, Any]) -> List[Dict[str, Any]]:
-        """Extract results from BharatSkills portal with improved filtering"""
+    def _extract_generic_results(self, skill: str, portal: Dict[str, Any]) -> List[Dict[str, Any]]:
+        """Extract results from any government education portal with improved filtering"""
         try:
-            print(f"🔍 Extracting BharatSkills results for '{skill}'...")
+            print(f"🔍 Extracting results for '{skill}' from {portal['name']}...")
             
             # Wait for page to load completely
             time.sleep(3)
             
-            # Try to find course-specific content
+            # Try to find course-specific content using multiple selectors
             selectors_to_try = [
-                # Look for course cards or training modules
+                # Portal-specific selectors
+                portal['result_selector'],
+                # Common course card selectors
                 ".course-card",
                 ".training-card", 
                 ".skill-card",
                 ".module-card",
-                # Look for content areas
+                ".card",
+                ".result-item",
+                ".search-result",
+                ".course-item",
+                # Content areas
                 "#content .row",
                 ".content .row",
                 ".main-content .row",
-                # Look for specific course links
+                ".results .row",
+                # Specific course links
                 "a[href*='course']",
                 "a[href*='training']",
                 "a[href*='skill']",
                 "a[href*='module']",
-                # Fallback to general rows but filter better
-                ".row"
+                # Fallback selectors
+                ".row",
+                ".item",
+                ".result"
             ]
             
             result_elements = []
@@ -306,7 +334,8 @@ class InternshipRecommender:
             navigation_keywords = [
                 'contact', 'home', 'about', 'login', 'register', 'help', 'support',
                 'privacy', 'terms', 'sitemap', 'feedback', 'news', 'events',
-                'skip to', 'main content', 'screen reader', 'accessibility'
+                'skip to', 'main content', 'screen reader', 'accessibility',
+                'navigation', 'menu', 'footer', 'header', 'sidebar'
             ]
             
             for i, element in enumerate(result_elements[:15]):  # Check more elements
@@ -344,33 +373,51 @@ class InternshipRecommender:
                                      ['course', 'training', 'skill', 'module', 'study', 'learn']):
                                 continue
                             
-                            # Get full page content for better description
+                            # Get full page content for better description and validation
                             try:
+                                print(f"🔍 Extracting full content from: {link_url}")
                                 # Click the link to get more content
                                 original_url = self.driver.current_url
                                 self.driver.execute_script("arguments[0].click();", link_element)
-                                time.sleep(2)
+                                time.sleep(3)  # Wait longer for page to load
                                 
-                                # Get page content
+                                # Get comprehensive page content
                                 page_content = self.driver.find_element(By.TAG_NAME, "body").text
+                                
+                                # Extract additional content from specific elements
+                                try:
+                                    # Look for course descriptions, objectives, content
+                                    content_elements = self.driver.find_elements(By.CSS_SELECTOR, 
+                                        ".content, .description, .course-content, .syllabus, .objectives, .overview, .details")
+                                    additional_content = " ".join([elem.text for elem in content_elements if elem.text])
+                                    if additional_content:
+                                        page_content += "\n\n" + additional_content
+                                except:
+                                    pass
                                 
                                 # Go back
                                 self.driver.get(original_url)
                                 time.sleep(1)
                                 
-                                # Extract relevant content (first 500 chars)
-                                description = page_content[:500] if page_content else element_text
+                                # Use full content for description (truncate for display but keep full for validation)
+                                description = page_content[:1000] if page_content else element_text
+                                full_content = page_content  # Keep full content for Gemini validation
                                 
-                            except:
+                                print(f"📄 Extracted {len(page_content)} characters of content")
+                                
+                            except Exception as e:
+                                print(f"⚠️ Error extracting content: {e}")
                                 description = element_text
+                                full_content = element_text
                             
-                            # Create course data
+                            # Create course data with full content
                             course_data = {
                                 "title": link_text,
                                 "link": link_url,
                                 "description": description,
-                                "provider": "BharatSkills",
-                                "platform": "BharatSkills"
+                                "full_content": full_content,  # Full page content for Gemini validation
+                                "provider": portal['name'],
+                                "platform": portal['name']
                             }
                             
                             print(f"📝 Found potential course: {link_text}")
@@ -413,14 +460,14 @@ class InternshipRecommender:
             courses.sort(key=lambda x: x.get('relevance_score', 0), reverse=True)
             top_courses = courses[:3]
             
-            print(f"🎯 Returning {len(top_courses)} validated courses for '{skill}'")
+            print(f"🎯 Returning {len(top_courses)} validated courses for '{skill}' from {portal['name']}")
             for course in top_courses:
                 print(f"   - {course['title']} (Score: {course['relevance_score']}/10)")
             
             return top_courses
             
         except Exception as e:
-            print(f"❌ Error extracting BharatSkills results: {e}")
+            print(f"❌ Error extracting results from {portal['name']}: {e}")
             return []
     
     def _extract_ndli_results(self, skill: str, portal: Dict[str, Any]) -> List[Dict[str, str]]:
@@ -782,19 +829,23 @@ class InternshipRecommender:
                 print("⚠️ GEMINI_API_KEY not found, skipping validation")
                 return {"relevance_score": 0, "is_relevant": False, "reason": "No API key"}
             
-            # Prepare content for analysis
+            # Prepare content for analysis with full page content
+            full_content = link_data.get('full_content', link_data.get('description', 'N/A'))
             content_to_analyze = f"""
             Course Title: {link_data.get('title', 'N/A')}
             Course Link: {link_data.get('link', 'N/A')}
             Course Description: {link_data.get('description', 'N/A')}
             
+            FULL PAGE CONTENT:
+            {full_content}
+            
             Required Skill: {skill}
             
-            Please analyze this course and provide:
+            Please analyze this course based on the FULL PAGE CONTENT and provide:
             1. Relevance score (0-10) for the skill "{skill}"
             2. Content quality assessment (Poor/Fair/Good/Excellent)
             3. Availability of materials (Documents/Videos/Interactive content)
-            4. Brief reason for the score
+            4. Brief reason for the score based on the actual content found
             
             Respond in JSON format:
             {{

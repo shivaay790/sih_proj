@@ -15,8 +15,8 @@ from gap_analyzer import GapAnalyzer
 # Import scraper components
 from simple_scraper import generate_roadmap
 
-# Import internship recommender
-from internship_recommender import InternshipRecommender
+# Import integrated recommender for advanced web scraping
+from integrated_recommender import IntegratedRecommender
 from question_generator import question_generator
 
 app = FastAPI(title="Recommendation System API")
@@ -35,8 +35,8 @@ resume_parser = ResumeParser()
 skill_extractor = SkillExtractor()
 gap_analyzer = GapAnalyzer()
 
-# Initialize internship recommender
-internship_recommender = InternshipRecommender()
+# Initialize integrated recommender for advanced web scraping
+internship_recommender = IntegratedRecommender()
 
 # Data models
 class Company(BaseModel):
@@ -348,7 +348,7 @@ async def health_check():
         "resume_parser": "ready",
         "skill_extractor": "ready", 
         "gap_analyzer": "ready",
-        "internship_recommender": "ready"
+        "integrated_recommender": "ready"
     }}
 
 @app.post("/generate-roadmap")

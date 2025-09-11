@@ -64,7 +64,7 @@ const ScraperModal = ({ onClose }) => {
             <h3 className="font-semibold text-blue-800 mb-2">What this does:</h3>
             <ul className="text-blue-700 text-sm space-y-1">
               <li>• Finds missing skills between Google requirements and resume</li>
-              <li>• Searches government sites: bharatskills.gov.in, skillindiadigital.gov.in, swayam.gov.in, ndl.gov.in</li>
+              <li>• Searches government sites: swayam.gov.in, skillindiadigital.gov.in, ndl.gov.in, nptel.ac.in</li>
               <li>• Generates a roadmap with course links and durations</li>
               <li>• Creates google_roadmap.txt file</li>
             </ul>

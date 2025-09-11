@@ -82,7 +82,7 @@ const Companies = () => {
     console.log("=" * 80)
     console.log(`📋 Selected Company ID: ${selectedCompanyId}`)
     console.log(`📄 Parsed Resume Data:`, parsedResume)
-    console.log(`🔗 API Endpoint: ${API_BASE_URL}/recommend-internship-ui`)
+    console.log(`🔗 API Endpoint: ${API_BASE_URL}/recommend-internship-structured`)
     
     // Start loading state
     startLoading()
@@ -95,7 +95,7 @@ const Companies = () => {
       }
       console.log("📦 Request payload:", requestPayload)
       
-      const response = await axios.post(`${API_BASE_URL}/recommend-internship-ui`, requestPayload)
+      const response = await axios.post(`${API_BASE_URL}/recommend-internship-structured`, requestPayload)
       
       console.log("📥 Received response from backend:")
       console.log("   Status:", response.status)

@@ -1,20 +1,21 @@
 import React from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
+import { useRoadmap } from '../contexts/RoadmapContext'
 import GovernmentCard from '../components/GovernmentCard'
 import Marquee from 'react-fast-marquee'
 
-// Company Carousel Component
+// Partnering Companies Carousel Component
 const CompanyCarousel = () => {
   const companies = [
+    { name: 'Tesla', logo: '/assets/tesla.png' },
     { name: 'Google', logo: '/assets/google.png' },
-    { name: 'Microsoft', logo: '/assets/microsoft.png' },
     { name: 'Amazon', logo: '/assets/amazon.png' },
+    { name: 'Microsoft', logo: '/assets/microsoft.png' },
+    { name: 'Spotify', logo: '/assets/spotify.png' },
+    { name: 'Uber', logo: '/assets/uber.png' },
     { name: 'Apple', logo: '/assets/apple.png' },
     { name: 'Meta', logo: '/assets/meta.png' },
     { name: 'Netflix', logo: '/assets/netflix.png' },
-    { name: 'Tesla', logo: '/assets/tesla.png' },
-    { name: 'Airbnb', logo: '/assets/airbnb.png' },
-    { name: 'Spotify', logo: '/assets/spotify.png' },
     { name: 'Twitter', logo: '/assets/twitter.png' }
   ];
 
@@ -54,7 +55,62 @@ const CompanyCarousel = () => {
   );
 };
 
+// Partnered Organizations Carousel Component
+const PartneredOrganizationsCarousel = () => {
+  const organizations = [
+    { name: 'NDSC', logo: '/assets/NDSC.png' },
+    { name: 'NPTEL', logo: '/assets/NPTEL.png' },
+    { name: 'NDL', logo: '/assets/NDL.png' },
+    { name: 'SWAYAM', logo: '/assets/swayam.png' },
+    { name: 'Bharat Skills', logo: '/assets/bharat%20skills.png' },
+    { name: 'Bhashini', logo: '/assets/bhashini.png' }
+  ];
+
+  return (
+    <div className="relative overflow-hidden">
+      <Marquee
+        speed={300}
+        gradient={false}
+        pauseOnHover={true}
+        className="py-4"
+      >
+        {organizations.filter(org => org && org.name && org.name.trim()).map((organization, index) => (
+          <div 
+            key={organization.name}
+            className="flex-shrink-0 flex justify-center items-center mx-12"
+          >
+            <img 
+              src={organization.logo} 
+              alt={organization.name} 
+              className="h-20 w-auto object-contain grayscale hover:grayscale-0 transition-all duration-300"
+              onError={(e) => {
+                e.target.style.display = 'none';
+                const fallback = e.target.nextElementSibling;
+                if (fallback) fallback.style.display = 'flex';
+              }}
+            />
+            <div 
+              className="h-20 w-20 bg-gray-200 rounded-lg flex items-center justify-center text-gray-500 font-semibold text-lg"
+              style={{ display: 'none' }}
+            >
+              {organization.name.charAt(0)}
+            </div>
+          </div>
+        ))}
+      </Marquee>
+    </div>
+  );
+};
+
 const Home = () => {
+  const navigate = useNavigate()
+  const { generateDemoRoadmap } = useRoadmap()
+
+  const handleDemoRoadmap = () => {
+    generateDemoRoadmap()
+    navigate('/roadmap')
+  }
+
   return (
     <div className="bg-white">
       {/* Hero Section */}
@@ -150,17 +206,17 @@ const Home = () => {
             <GovernmentCard
               icon="/assets/age_requirement_icon.png"
               title="Age Requirement"
-              description="Must be between 18-30 years of age"
+              description="Must be between 21-24 years of age"
             />
             <GovernmentCard
               icon="/assets/apply_assessment_icon.png"
               title="Education"
-              description="Graduate or pursuing graduation from recognized university"
+              description="Not enrolled in any full time education"
             />
             <GovernmentCard
               icon="/assets/indian_flag_icon.png"
-              title="Citizenship"
-              description="Must be an Indian citizen or OCI cardholder"
+              title="Family Income"
+              description="Family income should be less than 8 lakhs per annum"
             />
             <GovernmentCard
               icon="/assets/apply_assessment_icon.png"
@@ -170,18 +226,33 @@ const Home = () => {
           </div>
         </div>
 
-        {/* Associated Companies Section */}
+        {/* Our Partnering Companies Section */}
         <div className="mb-16">
           <div className="text-center mb-12">
             <h2 className="text-3xl font-bold text-gray-800 mb-4">
-              Our Partner Organizations
+              Our Partnering Companies
             </h2>
             <p className="text-lg text-gray-600 max-w-3xl mx-auto">
-              Leading technology companies and government departments
+              Leading corporate partners and organizations offering internship opportunities
             </p>
           </div>
           <div className="bg-white rounded-lg shadow-sm p-8">
             <CompanyCarousel />
+          </div>
+        </div>
+
+        {/* Partnered Organizations Section */}
+        <div className="mb-16">
+          <div className="text-center mb-12">
+            <h2 className="text-3xl font-bold text-gray-800 mb-4">
+              Partnered Organizations
+            </h2>
+            <p className="text-lg text-gray-600 max-w-3xl mx-auto">
+              Government and educational institutions providing learning opportunities
+            </p>
+          </div>
+          <div className="bg-white rounded-lg shadow-sm p-8">
+            <PartneredOrganizationsCarousel />
           </div>
         </div>
 
@@ -231,6 +302,12 @@ const Home = () => {
               >
                 Explore Departments
               </Link>
+              <button
+                onClick={handleDemoRoadmap}
+                className="bg-green-600 text-white px-8 py-3 rounded-lg font-semibold hover:bg-green-700 transition-colors shadow-lg"
+              >
+                Try Demo Roadmap
+              </button>
               <Link
                 to="/bot"
                 className="border-2 border-blue-600 text-blue-600 px-8 py-3 rounded-lg font-semibold hover:bg-blue-600 hover:text-white transition-colors"

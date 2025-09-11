@@ -236,17 +236,6 @@ const BotPage = () => {
                   </div>
                 </div>
 
-                <div className="p-4 border border-gray-200 rounded-lg hover:border-green-300 transition-colors cursor-pointer">
-                  <div className="flex items-center space-x-3">
-                    <div className="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center">
-                      <span className="text-green-600 text-lg">📄</span>
-                    </div>
-                    <div>
-                      <h3 className="font-medium text-gray-800">Download Transcript</h3>
-                      <p className="text-sm text-gray-500">Get a copy of your conversation history</p>
-                    </div>
-                  </div>
-                </div>
               </div>
 
               {/* FAQ Section */}

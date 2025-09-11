@@ -1,7 +1,25 @@
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../contexts/AuthContext';
 import GovernmentLogo from './GovernmentLogo';
 
 const GovernmentHeader = () => {
+  const navigate = useNavigate();
+  const { user, isAuthenticated, logout } = useAuth();
+
+  const handleLogin = () => {
+    navigate('/auth');
+  };
+
+  const handleLogout = () => {
+    logout();
+    navigate('/');
+  };
+
+  const getInitials = (firstName, lastName) => {
+    return `${firstName?.charAt(0) || ''}${lastName?.charAt(0) || ''}`.toUpperCase();
+  };
+
   return (
     <header className="bg-white shadow-lg border-b-4 border-blue-600">
       {/* Top Banner */}
@@ -62,8 +80,19 @@ const GovernmentHeader = () => {
           {/* Center Section - Title and Ministry Info with Flag */}
           <div className="flex-1 flex items-center justify-center space-x-6 px-8">
             <div className="text-center">
-              <h1 className="text-2xl font-bold text-gray-800 mb-1">
-                Government Internship Portal
+              <h1 className="text-2xl font-bold mb-1 flex items-center justify-center space-x-2">
+                <span className="text-gray-800">Intern</span>
+                <div className="flex items-center">
+                  <img 
+                    src="/assets/logo.png" 
+                    alt="InternSathi Logo" 
+                    className="h-8 w-8 object-contain"
+                    onError={(e) => {
+                      e.target.style.display = 'none';
+                    }}
+                  />
+                </div>
+                <span className="text-gray-800">Saathi</span>
               </h1>
               <p className="text-sm text-gray-600">
                 Ministry of Education, Government of India
@@ -123,12 +152,42 @@ const GovernmentHeader = () => {
               </li>
             </ul>
             <div className="flex items-center space-x-4">
-              <a href="#" className="text-blue-600 hover:text-blue-700 font-medium text-sm">
-                Login
-              </a>
-              <a href="#" className="bg-blue-600 text-white px-4 py-2 rounded text-sm hover:bg-blue-700 transition-colors">
-                Register
-              </a>
+              {isAuthenticated ? (
+                <div className="flex items-center space-x-4">
+                  <button
+                    onClick={() => navigate('/dashboard')}
+                    className="flex items-center space-x-2 text-gray-700 hover:text-gray-900"
+                  >
+                    <div className="bg-blue-500 text-white rounded-full w-8 h-8 flex items-center justify-center text-sm font-bold">
+                      {getInitials(user?.profile?.firstName, user?.profile?.lastName)}
+                    </div>
+                    <span className="hidden md:block text-sm font-medium">
+                      {user?.profile?.firstName}
+                    </span>
+                  </button>
+                  <button
+                    onClick={handleLogout}
+                    className="text-red-600 hover:text-red-700 font-medium text-sm"
+                  >
+                    Logout
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <button
+                    onClick={handleLogin}
+                    className="text-blue-600 hover:text-blue-700 font-medium text-sm"
+                  >
+                    Login
+                  </button>
+                  <button
+                    onClick={handleLogin}
+                    className="bg-blue-600 text-white px-4 py-2 rounded text-sm hover:bg-blue-700 transition-colors"
+                  >
+                    Register
+                  </button>
+                </>
+              )}
             </div>
           </div>
         </div>

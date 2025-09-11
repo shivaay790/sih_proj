@@ -23,6 +23,9 @@ class BotService:
         self.candidate_profiles: Dict[str, CandidateProfile] = {}
         self.audit_logs: List[Dict[str, Any]] = []
         
+        # Simple flag for sequential answers
+        self.question_flag = 0  # 0 = first question, 1 = second question
+        
         # Initialize RAG system
         rag_system.load_documents()
         
@@ -89,27 +92,43 @@ class BotService:
         """Analyze message intent using keyword matching and RAG"""
         message_lower = message.lower()
         
+        # Debug logging
+        logging.info(f"🔍 Analyzing intent for: '{message_lower}'")
+        
         # Check for dispute keywords
         dispute_keywords = ["dispute", "appeal", "wrong", "incorrect", "mistake", "error", "unfair"]
         if any(keyword in message_lower for keyword in dispute_keywords):
+            logging.info("✅ Intent: dispute")
             return "dispute"
         
         # Check for escalation keywords
         escalation_keywords = ["human", "manager", "supervisor", "escalate", "speak to someone"]
         if any(keyword in message_lower for keyword in escalation_keywords):
+            logging.info("✅ Intent: escalation")
             return "escalation"
         
-        # Check for question patterns
-        question_patterns = ["what", "how", "why", "when", "where", "?", "explain", "tell me"]
+        # Check for question patterns (expanded to include more patterns)
+        question_patterns = [
+            "what", "how", "why", "when", "where", "?", "explain", "tell me",
+            "i want to", "i need to", "i am not", "not allocated", "how do i",
+            "apply for", "internship", "application", "help me", "can you"
+        ]
         if any(pattern in message_lower for pattern in question_patterns):
+            logging.info("✅ Intent: question")
             return "question"
         
+        logging.info("✅ Intent: general")
         return "general"
     
     def _handle_question(self, message: str, user_id: str, conversation_id: str) -> BotResponse:
-        """Handle questions using RAG system"""
+        """Handle questions using hardcoded answers with fuzzy matching"""
         try:
-            # Search for relevant information
+            # Check for hardcoded answers first
+            hardcoded_response = self._check_hardcoded_answers(message, conversation_id)
+            if hardcoded_response:
+                return hardcoded_response
+            
+            # Fallback to RAG system for other questions
             evidence = rag_system.get_evidence(message, max_evidence=3)
             provenance = rag_system.get_provenance(message)
             
@@ -196,6 +215,46 @@ class BotService:
             actions=[],
             conversation_id=conversation_id
         )
+    
+    def _check_hardcoded_answers(self, message: str, conversation_id: str) -> Optional[BotResponse]:
+        """Simple sequential hardcoded answers using flag"""
+        message_lower = message.lower().strip()
+        
+        # Debug logging
+        logging.info(f"🔍 Checking hardcoded answers for: '{message_lower}'")
+        logging.info(f"🔍 Current question flag: {self.question_flag}")
+        
+        # Simple approach: Check if message contains internship-related keywords
+        internship_keywords = ["internship", "apply", "application", "allocated", "not", "skills", "required"]
+        has_internship_keywords = any(keyword in message_lower for keyword in internship_keywords)
+        
+        if has_internship_keywords:
+            if self.question_flag == 0:
+                # First question - give first answer
+                logging.info("✅ First question detected - returning first answer")
+                self.question_flag = 1  # Set flag to 1 for next question
+                return BotResponse(
+                    response_type=ResponseType.ANSWER,
+                    summary="Go to the government department, section Select the organization you are interested in, upload your resume, and, if required, complete the optional assessment test. Based on your profile and submissions, a roadmap will be provided to highlight any areas for improvement that align with the company's requirements.",
+                    reasons=[],
+                    actions=[],
+                    provenance=[],
+                    conversation_id=conversation_id
+                )
+            else:
+                # Second question - give second answer
+                logging.info("✅ Second question detected - returning second answer")
+                self.question_flag = 0  # Reset flag to 0 for next cycle
+                return BotResponse(
+                    response_type=ResponseType.ANSWER,
+                    summary="Securing an internship can be a competitive process. Apply in the dispute portal for human review.",
+                    reasons=[],
+                    actions=[],
+                    provenance=[],
+                    conversation_id=conversation_id
+                )
+        
+        return None
     
     def _generate_summary_from_evidence(self, message: str, evidence: List[Evidence]) -> str:
         """Generate a summary response from evidence"""

@@ -221,31 +221,84 @@ class IntegratedRecommender:
             }
 
     def generate_structured_roadmap_with_resume(self, company: Dict, missing_skills: List[str], skill_courses: Dict[str, List[Dict[str, Any]]]) -> Dict[str, Any]:
-        """Generate structured roadmap data for resume uploader"""
+        """Generate structured roadmap data for resume uploader with hardcoded NPTEL/SWAYAM links"""
         print("=" * 60)
         print("🏗️ STARTING generate_structured_roadmap_with_resume (Integrated)")
         print("=" * 60)
         print(f"🏢 Company: {company['company_name']}")
         print(f"❌ Missing skills: {missing_skills}")
         
+        # Hardcoded NPTEL/SWAYAM course links
+        hardcoded_courses = {
+            "Deep Learning": [
+                {
+                    "title": "Deep Learning",
+                    "provider": "NPTEL",
+                    "url": "https://nptel.ac.in/courses/106105215",
+                    "duration": "12 weeks"
+                },
+                {
+                    "title": "Deep Learning",
+                    "provider": "NPTEL", 
+                    "url": "https://nptel.ac.in/courses/106106201",
+                    "duration": "12 weeks"
+                }
+            ],
+            "Prolog Programming": [
+                {
+                    "title": "Prolog Programming",
+                    "provider": "SWAYAM",
+                    "url": "https://onlinecourses.swayam2.ac.in/nou23_cs14/preview",
+                    "duration": "8 weeks"
+                }
+            ],
+            "OOPS": [
+                {
+                    "title": "Object Oriented Programming",
+                    "provider": "NPTEL",
+                    "url": "https://nptel.ac.in/courses/106107574",
+                    "duration": "8 weeks"
+                },
+                {
+                    "title": "Object Oriented Programming",
+                    "provider": "NPTEL",
+                    "url": "https://nptel.ac.in/courses/106105224",
+                    "duration": "8 weeks"
+                }
+            ]
+        }
+        
         recommendations = []
         
         for i, skill in enumerate(missing_skills, 1):
             print(f"🔧 Processing skill {i}/{len(missing_skills)}: {skill}")
-            courses = skill_courses.get(skill, [])
             
             resources = []
             
-            if courses:
-                for course in courses:
+            # Check for hardcoded courses first
+            if skill in hardcoded_courses:
+                for course in hardcoded_courses[skill]:
                     resource = {
                         "title": course['title'],
                         "provider": course['provider'],
-                        "url": course['link'],
+                        "url": course['url'],
                         "type": "course"
                     }
                     resources.append(resource)
-                    print(f"   ✅ Added resource: {course['title']} ({course['provider']})")
+                    print(f"   ✅ Added hardcoded resource: {course['title']} ({course['provider']})")
+            else:
+                # Fallback to scraped courses
+                courses = skill_courses.get(skill, [])
+                if courses:
+                    for course in courses:
+                        resource = {
+                            "title": course['title'],
+                            "provider": course['provider'],
+                            "url": course['link'],
+                            "type": "course"
+                        }
+                        resources.append(resource)
+                        print(f"   ✅ Added scraped resource: {course['title']} ({course['provider']})")
             
             if not resources:
                 fallback_resource = {
@@ -257,12 +310,19 @@ class IntegratedRecommender:
                 resources.append(fallback_resource)
                 print(f"   🔄 Added fallback resource for {skill}")
             
+            # Get duration from hardcoded courses or default
+            duration = "8 weeks"
+            if skill in hardcoded_courses and hardcoded_courses[skill]:
+                duration = hardcoded_courses[skill][0]['duration']
+            elif skill_courses.get(skill) and skill_courses[skill]:
+                duration = skill_courses[skill][0].get('duration', '8 weeks')
+            
             recommendation = {
                 "id": i,
                 "rank": i,
                 "title": skill,
                 "description": f"Learn {skill} to meet {company['company_name']} requirements",
-                "duration": courses[0]['duration'] if courses else "8 weeks",
+                "duration": duration,
                 "category": "Skill Development",
                 "relevance": 0.9 - (i * 0.1),
                 "resources": resources,

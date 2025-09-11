@@ -5,7 +5,7 @@ import { useRoadmap } from '../contexts/RoadmapContext';
 const RoadmapPage = () => {
   const location = useLocation();
   const navigate = useNavigate();
-  const { roadmapData, isLoading, hasGeneratedRoadmap, setRoadmap } = useRoadmap();
+  const { roadmapData, isLoading, hasGeneratedRoadmap, setRoadmap, generateDemoRoadmap } = useRoadmap();
   const [currentStep, setCurrentStep] = useState(0);
   const [completedSteps, setCompletedSteps] = useState(new Set());
   const [showModal, setShowModal] = useState(false);
@@ -95,20 +95,33 @@ const RoadmapPage = () => {
   };
 
   const exportProgress = () => {
-    const progressData = {
-      completedSteps: Array.from(completedSteps),
-      currentStep: currentStep,
-      totalSteps: totalSteps,
-      completionPercentage: progressPercentage,
-      exportDate: new Date().toISOString()
-    };
-
-    const dataStr = JSON.stringify(progressData, null, 2);
-    const dataBlob = new Blob([dataStr], { type: 'application/json' });
+    // Create CSV data with the requested columns
+    const csvHeaders = ['Topics', 'Description', 'Link1', 'Link2', 'Estimated Time'];
     
+    // Convert roadmap steps to CSV rows
+    const csvRows = steps.map(step => {
+      const link1 = step.resources && step.resources[0] ? step.resources[0].url : '';
+      const link2 = step.resources && step.resources[1] ? step.resources[1].url : '';
+      
+      return [
+        step.title || '',
+        step.description || '',
+        link1,
+        link2,
+        step.duration || ''
+      ];
+    });
+    
+    // Combine headers and rows
+    const csvContent = [csvHeaders, ...csvRows]
+      .map(row => row.map(field => `"${field.replace(/"/g, '""')}"`).join(','))
+      .join('\n');
+    
+    // Create and download CSV file
+    const dataBlob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement('a');
     link.href = URL.createObjectURL(dataBlob);
-    link.download = `recommendation-progress-${new Date().toISOString().split('T')[0]}.json`;
+    link.download = `roadmap-export-${new Date().toISOString().split('T')[0]}.csv`;
     link.click();
   };
 
@@ -168,16 +181,24 @@ const RoadmapPage = () => {
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
             </svg>
           </div>
-          <h3 className="text-xl font-semibold mb-4 text-gray-800">Parse Resume to Get Roadmap</h3>
+          <h3 className="text-xl font-semibold mb-4 text-gray-800">No Roadmap Generated Yet</h3>
           <p className="text-gray-600 mb-6">
-            Upload your resume and generate a recommendation to see your personalized learning roadmap.
+            Upload your resume and generate a recommendation to see your personalized learning roadmap, or try our demo roadmap.
           </p>
-          <button
-            onClick={() => navigate('/companies')}
-            className="w-full bg-blue-600 text-white py-2 px-4 rounded-lg hover:bg-blue-700 transition-colors"
-          >
-            Go to Companies
-          </button>
+          <div className="space-y-3">
+            <button
+              onClick={() => navigate('/companies')}
+              className="w-full bg-blue-600 text-white py-2 px-4 rounded-lg hover:bg-blue-700 transition-colors"
+            >
+              Generate Real Roadmap
+            </button>
+            <button
+              onClick={generateDemoRoadmap}
+              className="w-full bg-green-600 text-white py-2 px-4 rounded-lg hover:bg-green-700 transition-colors"
+            >
+              Try Demo Roadmap (Google Internship)
+            </button>
+          </div>
         </div>
       </div>
     );

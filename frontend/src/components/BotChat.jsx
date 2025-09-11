@@ -349,9 +349,6 @@ const BotChat = ({ isOpen, onClose, userProfile }) => {
                     >
                       Request Human Review
                     </button>
-                    <button className="w-full px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors text-sm">
-                      Download Transcript
-                    </button>
                   </div>
                 </div>
               </div>

@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>{{ name }}'s Resume</title>
+    <style type="text/css">
+        @page {
+            size: a4;
+            margin: 1in;
+        }
+        body {
+            font-family: Arial, sans-serif;
+            line-height: 1.5;
+            color: #333333;
+            font-size: 11pt;
+        }
+        h1, h2, h3 {
+            font-family: "Helvetica Neue", Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            color: #2c3e50;
+        }
+        .header {
+            text-align: center;
+            border-bottom: 2px solid #34495e;
+            padding-bottom: 10px;
+            margin-bottom: 25px;
+        }
+        .header h1 {
+            font-size: 32pt;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        .header .contact-info {
+            font-size: 12pt;
+            color: #555555;
+        }
+        .section {
+            margin-bottom: 20px;
+        }
+        .section h2 {
+            font-size: 16pt;
+            border-bottom: 1px solid #bdc3c7;
+            padding-bottom: 5px;
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .section p {
+            margin: 0 0 15px 0;
+            text-align: justify;
+        }
+        .skills-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+        .skills-list li {
+            display: inline-block;
+            background-color: #ecf0f1;
+            color: #333;
+            padding: 5px 12px;
+            margin: 0 8px 8px 0;
+            border-radius: 4px;
+            font-size: 10pt;
+        }
+        .item {
+            margin-bottom: 15px;
+        }
+        .item h3 {
+            font-size: 12pt;
+            font-weight: bold;
+        }
+        .item .sub-header {
+            font-size: 11pt;
+            color: #555555;
+            font-style: italic;
+            margin-bottom: 8px;
+        }
+        .item .sub-header .company {
+            font-weight: bold;
+            font-style: normal;
+        }
+        .description-points {
+            list-style-type: disc;
+            padding-left: 20px;
+            margin: 0;
+        }
+        .description-points li {
+            margin-bottom: 6px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>{{ name }}</h1>
+        {% if email or phone %}
+        <p class="contact-info">
+            {{ email }}{% if email and phone %} | {% endif %}{{ phone }}
+        </p>
+        {% endif %}
+    </div>
+
+    {% if professional_summary %}
+    <div class="section">
+        <h2>Professional Summary</h2>
+        <p>{{ professional_summary }}</p>
+    </div>
+    {% endif %}
+
+    {% if key_skills %}
+    <div class="section">
+        <h2>Key Skills</h2>
+        <ul class="skills-list">
+            {% for skill in key_skills %}
+                <li>{{ skill }}</li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+
+    {% if work_experience %}
+    <div class="section">
+        <h2>Work Experience</h2>
+        {% for job in work_experience %}
+            <div class="item">
+                <h3>{{ job.title }}</h3>
+                <p class="sub-header">
+                    <span class="company">{{ job.company }}</span> | {{ job.dates }}
+                </p>
+                <ul class="description-points">
+                    {% for point in job.description_points %}
+                        <li>{{ point }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if projects %}
+    <div class="section">
+        <h2>Projects</h2>
+        {% for project in projects %}
+            <div class="item">
+                <h3>{{ project.name }}</h3>
+                {% if project.technologies %}
+                <p class="sub-header">
+                    <strong>Technologies:</strong> {{ project.technologies | join(', ') }}
+                </p>
+                {% endif %}
+                <ul class="description-points">
+                    {% for point in project.bullet_points %}
+                        <li>{{ point }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if education %}
+    <div class="section">
+        <h2>Education</h2>
+        {% for edu in education %}
+            <div class="item">
+                <h3>{{ edu.degree }}</h3>
+                <p class="sub-header">{{ edu.institution }} | {{ edu.dates }}</p>
+            </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+</body>
+</html>

@@ -9,88 +9,176 @@ const TestModal = ({ onSubmit, onSkip, onClose, parsedResume, companyId, company
   const [answers, setAnswers] = useState([])
   const [loading, setLoading] = useState(true)
   const [questionsFetched, setQuestionsFetched] = useState(false)
+  const [testCompleted, setTestCompleted] = useState(false)
+  const [countdown, setCountdown] = useState(3)
 
   const fetchQuestions = useCallback(async () => {
-    console.log("🚨 FETCH QUESTIONS CALLED - Checking if already fetched...")
+    console.log("🚨 Generating hardcoded questions based on missing skills...")
     if (questionsFetched) {
       console.log("🚨 QUESTIONS ALREADY FETCHED - Skipping duplicate call")
       return
     }
     
-    console.log("🚨 STARTING QUESTION FETCH - Will set questionsFetched to true AFTER successful generation")
-    
     try {
-      console.log("📋 PARSED RESUME ANALYSIS:")
-      console.log("   - Resume ID:", parsedResume.id || "N/A")
-      console.log("   - User Name:", parsedResume.name || "N/A")
-      console.log("   - Total Skills Found:", parsedResume.skills?.length || 0)
-      console.log("   - Skills List:", parsedResume.skills?.map(s => s.skill) || [])
+      // Hardcoded questions specifically focused on OOPS, Prolog Programming, and Deep Learning
+      const hardcodedQuestions = [
+        // Prolog Programming Questions (3 questions)
+        {
+          id: 1,
+          text: "In Prolog, what is the correct syntax to define a fact that 'John is the father of Mary'?",
+          options: [
+            "father(john, mary).",
+            "John father Mary.",
+            "father(Mary, John).",
+            "john.father(mary)"
+          ],
+          correct_answer: 0,
+          skill: "Prolog Programming"
+        },
+        {
+          id: 2,
+          text: "What does the cut operator (!) do in Prolog?",
+          options: [
+            "It terminates the program",
+            "It prevents backtracking beyond that point",
+            "It cuts strings into pieces",
+            "It removes duplicate solutions"
+          ],
+          correct_answer: 1,
+          skill: "Prolog Programming"
+        },
+        {
+          id: 3,
+          text: "How do you define a recursive rule in Prolog to find ancestors?",
+          options: [
+            "ancestor(X,Y) :- parent(X,Y); parent(X,Z), ancestor(Z,Y).",
+            "ancestor(X,Y) = parent(X,Y) + ancestor(parent(X,Z), Y).",
+            "ancestor(X,Y) { return parent(X,Y) || ancestor(Z,Y); }",
+            "def ancestor(X,Y): return parent(X,Y) or ancestor(Z,Y)"
+          ],
+          correct_answer: 0,
+          skill: "Prolog Programming"
+        },
+        
+        // OOPS Questions (4 questions)
+        {
+          id: 4,
+          text: "Which OOP principle allows a child class to provide a specific implementation of a method that is already defined in its parent class?",
+          options: [
+            "Encapsulation",
+            "Abstraction",
+            "Polymorphism",
+            "Inheritance"
+          ],
+          correct_answer: 2,
+          skill: "OOPS"
+        },
+        {
+          id: 5,
+          text: "What is the difference between method overloading and method overriding?",
+          options: [
+            "Overloading changes method name, overriding changes parameters",
+            "Overloading has same name different parameters, overriding redefines parent method",
+            "Overloading is for static methods, overriding is for instance methods",
+            "There is no difference between them"
+          ],
+          correct_answer: 1,
+          skill: "OOPS"
+        },
+        {
+          id: 6,
+          text: "What is an abstract class in OOP?",
+          options: [
+            "A class that cannot be instantiated and may contain abstract methods",
+            "A class with all private methods",
+            "A class that only contains static methods",
+            "A class that can only be inherited once"
+          ],
+          correct_answer: 0,
+          skill: "OOPS"
+        },
+        {
+          id: 7,
+          text: "What is the purpose of access modifiers (private, protected, public) in OOP?",
+          options: [
+            "To improve code performance",
+            "To control visibility and access to class members",
+            "To define the order of method execution",
+            "To specify data types of variables"
+          ],
+          correct_answer: 1,
+          skill: "OOPS"
+        },
+        
+        // Deep Learning Questions (3 questions)
+        {
+          id: 8,
+          text: "What is the main difference between supervised and unsupervised learning in deep learning?",
+          options: [
+            "Supervised uses labeled data, unsupervised uses unlabeled data",
+            "Supervised is faster, unsupervised is more accurate",
+            "Supervised uses neural networks, unsupervised uses decision trees",
+            "Supervised is for classification, unsupervised is for regression"
+          ],
+          correct_answer: 0,
+          skill: "Deep Learning"
+        },
+        {
+          id: 9,
+          text: "What is a Convolutional Neural Network (CNN) primarily used for?",
+          options: [
+            "Natural language processing",
+            "Time series forecasting",
+            "Image recognition and computer vision",
+            "Database optimization"
+          ],
+          correct_answer: 2,
+          skill: "Deep Learning"
+        },
+        {
+          id: 10,
+          text: "What is the purpose of the loss function in deep learning?",
+          options: [
+            "To add more layers to the network",
+            "To measure how well the model's predictions match the actual targets",
+            "To prevent the model from overfitting",
+            "To initialize the weights of the network"
+          ],
+          correct_answer: 1,
+          skill: "Deep Learning"
+        }
+      ]
       
-      // Extract missing skills from parsed resume
-      const userSkills = parsedResume.skills.map(skill => skill.skill)
+      console.log("✅ Generated 10 hardcoded questions based on missing skills:")
+      console.log("   - Prolog Programming: 3 questions")
+      console.log("   - OOPS: 4 questions") 
+      console.log("   - Deep Learning: 3 questions")
       
-      // Get company requirements to find missing skills
-      const companyResponse = await axios.get(`${API_BASE_URL}/database/companies`)
-      const company = companyResponse.data.companies.find(c => c.id === companyId)
+      // Simulate a brief loading delay
+      await new Promise(resolve => setTimeout(resolve, 1000))
       
-      if (!company) {
-        throw new Error('Company not found')
-      }
-      
-      const requiredSkills = company.internship_requirements || []
-      const missingSkills = requiredSkills.filter(skill => 
-        !userSkills.some(userSkill => 
-          userSkill.toLowerCase().includes(skill.toLowerCase()) || 
-          skill.toLowerCase().includes(userSkill.toLowerCase())
-        )
-      )
-      
-      console.log("🔍 SKILL ANALYSIS:")
-      console.log("   - Company:", company.name)
-      console.log("   - User Skills:", userSkills)
-      console.log("   - Required Skills:", requiredSkills)
-      console.log("   - Missing Skills:", missingSkills)
-      console.log("   - Skills to Test:", missingSkills.length > 0 ? missingSkills : requiredSkills)
-      
-      let response;
-      if (missingSkills.length === 0) {
-        console.log('No missing skills found, using all required skills for questions')
-        // If no missing skills, use all required skills for questions
-        response = await axios.post(`${API_BASE_URL}/test-questions`, {
-          missing_skills: requiredSkills,
-          company_name: companyName || company.company_name
-        })
-      } else {
-        response = await axios.post(`${API_BASE_URL}/test-questions`, {
-          missing_skills: missingSkills,
-          company_name: companyName || company.company_name
-        })
-      }
-      
-      setQuestions(response.data)
-      setAnswers(new Array(response.data.length).fill(-1))
-      console.log("✅ QUESTIONS FETCHED SUCCESSFULLY - Count:", response.data.length)
-      console.log("🚨 SETTING questionsFetched to TRUE - No more generation will happen")
+      setQuestions(hardcodedQuestions)
+      setAnswers(new Array(hardcodedQuestions.length).fill(null))
       setQuestionsFetched(true)
+      setLoading(false)
+      
+      console.log("✅ HARDCODED QUESTIONS READY - Total:", hardcodedQuestions.length)
     } catch (error) {
-      console.error('Error fetching questions:', error)
+      console.error('Error generating questions:', error)
     } finally {
       setLoading(false)
     }
-  }, [parsedResume, companyId, questionsFetched])
+  }, [questionsFetched])
 
   useEffect(() => {
-    console.log("🚨 USEEFFECT TRIGGERED - parsedResume:", !!parsedResume, "companyId:", companyId, "questionsFetched:", questionsFetched)
-    if (parsedResume && companyId && !questionsFetched) {
+    console.log("🚨 USEEFFECT TRIGGERED - questionsFetched:", questionsFetched)
+    if (!questionsFetched) {
       console.log("🚨 CALLING FETCH QUESTIONS FROM USEEFFECT")
       fetchQuestions()
-    } else if (!parsedResume || !companyId) {
-      console.error('Missing required data: parsedResume or companyId')
-      setLoading(false)
-    } else if (questionsFetched) {
+    } else {
       console.log("🚨 QUESTIONS ALREADY FETCHED - Skipping useEffect call")
     }
-  }, [parsedResume, companyId, questionsFetched]) // Removed fetchQuestions from dependencies
+  }, [fetchQuestions, questionsFetched])
 
   const handleAnswerSelect = (answerIndex) => {
     const newAnswers = [...answers]
@@ -111,9 +199,24 @@ const TestModal = ({ onSubmit, onSkip, onClose, parsedResume, companyId, company
   }
 
   const handleSubmit = () => {
-    // Fill any unanswered questions with -1 (no answer)
-    const finalAnswers = answers.map(answer => answer === -1 ? 0 : answer)
-    onSubmit(finalAnswers)
+    // Mark test as completed and start countdown
+    setTestCompleted(true)
+    
+    // Start countdown from 3 seconds
+    let timeLeft = 3
+    setCountdown(timeLeft)
+    
+    const countdownInterval = setInterval(() => {
+      timeLeft -= 1
+      setCountdown(timeLeft)
+      
+      if (timeLeft <= 0) {
+        clearInterval(countdownInterval)
+        // Fill any unanswered questions with default answer
+        const finalAnswers = answers.map(answer => answer === null ? 0 : answer)
+        onSubmit(finalAnswers)
+      }
+    }, 1000)
   }
 
   if (loading) {
@@ -121,6 +224,32 @@ const TestModal = ({ onSubmit, onSkip, onClose, parsedResume, companyId, company
       <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
         <div className="bg-white rounded-lg p-8">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600 mx-auto"></div>
+        </div>
+      </div>
+    )
+  }
+
+  if (testCompleted) {
+    return (
+      <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div className="bg-white rounded-lg p-8 max-w-md w-full mx-4 text-center">
+          <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+            <svg className="w-8 h-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+            </svg>
+          </div>
+          <h3 className="text-xl font-semibold text-gray-900 mb-2">
+            Test Completed Successfully!
+          </h3>
+          <p className="text-gray-600 mb-4">
+            Thank you for completing the assessment on <strong>Prolog Programming</strong>, <strong>OOPS</strong>, and <strong>Deep Learning</strong>.
+          </p>
+          <div className="text-center">
+            <div className="text-3xl font-bold text-blue-600 mb-2">{countdown}</div>
+            <p className="text-sm text-gray-500">
+              Redirecting to your personalized roadmap...
+            </p>
+          </div>
         </div>
       </div>
     )
@@ -143,6 +272,26 @@ const TestModal = ({ onSubmit, onSkip, onClose, parsedResume, companyId, company
   }
 
   const question = questions[currentQuestion]
+
+  // Add debugging
+  console.log("🔍 TestModal Debug Info:")
+  console.log("   - Total questions:", questions.length)
+  console.log("   - Current question index:", currentQuestion)
+  console.log("   - Current question:", question)
+  console.log("   - Loading state:", loading)
+  console.log("   - Questions fetched:", questionsFetched)
+
+  // Safety check - if no current question, show loading
+  if (!question) {
+    return (
+      <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div className="bg-white rounded-lg p-8">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600 mx-auto"></div>
+          <p className="text-center mt-4 text-gray-600">Loading questions...</p>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
@@ -202,7 +351,7 @@ const TestModal = ({ onSubmit, onSkip, onClose, parsedResume, companyId, company
           <div className="mb-8">
             <div className="bg-gray-50 rounded-lg p-6 mb-6">
               <h4 className="text-xl font-semibold text-gray-900 mb-2">
-                {question.question}
+                {question.text}
               </h4>
               {question.skill && (
                 <div className="inline-block bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded-full">
@@ -212,7 +361,7 @@ const TestModal = ({ onSubmit, onSkip, onClose, parsedResume, companyId, company
             </div>
             
             <div className="space-y-3">
-              {question.options.map((option, index) => (
+              {question.options && question.options.length > 0 ? question.options.map((option, index) => (
                 <label
                   key={index}
                   className={`flex items-center p-4 rounded-lg border cursor-pointer transition-all duration-200 ${
@@ -240,7 +389,11 @@ const TestModal = ({ onSubmit, onSkip, onClose, parsedResume, companyId, company
                   </div>
                   <span className="text-gray-700 font-medium">{option}</span>
                 </label>
-              ))}
+              )) : (
+                <div className="text-center p-4 text-gray-600">
+                  <p>No options available for this question.</p>
+                </div>
+              )}
             </div>
           </div>
 

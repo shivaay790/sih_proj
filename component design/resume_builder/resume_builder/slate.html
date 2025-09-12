@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>{{ resume_data.name }}'s Resume</title>
+    <style type="text/css">
+        @page { size: a4; margin: 0.6in; }
+        body { font-family: 'Calibri', 'Segoe UI', sans-serif; font-size: 10.5pt; line-height: 1.5; color: #444; }
+        a { color: #0056b3; text-decoration: none; }
+        a:hover { text-decoration: underline; }
+        h1, h2, h3 { font-family: 'Segoe UI', 'Helvetica Neue', sans-serif; color: #222; font-weight: normal; margin: 0; }
+        .header { margin-bottom: 25px; padding-bottom: 15px; border-bottom: 2px solid #333; }
+        .header h1 { font-size: 30pt; font-weight: bold; }
+        .header .sub-title { font-size: 14pt; color: #555; margin: 4px 0 8px 0; }
+        .header .contact-links { font-size: 10pt; }
+        .section { margin-bottom: 20px; }
+        .section h2 { font-size: 14pt; font-weight: bold; color: #333; padding: 5px; background-color: #f2f2f2; border-left: 4px solid #333; margin-bottom: 15px; }
+        .item { margin-bottom: 15px; padding-left: 10px; }
+        .item h3 { font-size: 12pt; font-weight: bold; }
+        .item .sub-header { font-size: 10pt; color: #666; margin-bottom: 8px; }
+        .description-points { list-style-type: disc; padding-left: 20px; margin: 0; }
+        .description-points li { margin-bottom: 6px; }
+        .skills-list { list-style: none; padding: 0; margin: 0; }
+        .skills-list li { display: inline-block; background-color: #e8e8e8; padding: 4px 10px; margin: 0 6px 6px 0; border-radius: 3px; font-size: 10pt; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>{{ resume_data.name }}</h1>
+        <p class="sub-title">{{ resume_data.job_title }}</p>
+        <p class="contact-links">
+            {{ resume_data.email }} | {{ resume_data.phone }}
+            {% if resume_data.links.linkedin %}| <a href="{{ resume_data.links.linkedin }}">LinkedIn</a>{% endif %}
+            {% if resume_data.links.github %}| <a href="{{ resume_data.links.github }}">GitHub</a>{% endif %}
+        </p>
+    </div>
+
+    {% if resume_data.professional_summary %}
+    <div class="section">
+        <h2>Profile</h2>
+        <p>{{ resume_data.professional_summary }}</p>
+    </div>
+    {% endif %}
+
+    {% if resume_data.work_experience %}
+    <div class="section">
+        <h2>Professional Experience</h2>
+        {% for job in resume_data.work_experience %}
+        <div class="item">
+            <h3>{{ job.title }}</h3>
+            <p class="sub-header">{{ job.company }} | {{ job.dates }}</p>
+            <ul class="description-points">
+                {% for point in job.description_points %}
+                <li>{{ point }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if resume_data.projects %}
+    <div class="section">
+        <h2>Technical Projects</h2>
+         {% for project in resume_data.projects %}
+        <div class="item">
+            <h3>{% if project.link %}<a href="{{ project.link }}">{{ project.name }}</a>{% else %}{{ project.name }}{% endif %}</h3>
+             {% if project.technologies %}
+            <p class="sub-header"><strong>Tech Stack:</strong> {{ project.technologies | join(', ') }}</p>
+            {% endif %}
+            <ul class="description-points">
+                {% for point in project.bullet_points %}
+                <li>{{ point }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if resume_data.achievements %}
+    <div class="section">
+        <h2>Achievements & Awards</h2>
+        <ul class="description-points">
+            {% for ach in resume_data.achievements %}
+                <li>{{ ach }}</li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+
+    {% if resume_data.key_skills %}
+    <div class="section">
+        <h2>Technical Skills</h2>
+        <ul class="skills-list">
+            {% for skill in resume_data.key_skills %}
+                <li>{{ skill }}</li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+
+    {% if resume_data.education %}
+    <div class="section">
+        <h2>Education</h2>
+        {% for edu in resume_data.education %}
+        <div class="item">
+            <h3>{{ edu.degree }}</h3>
+            <p class="sub-header">{{ edu.institution }} | {{ edu.dates }}</p>
+            {% if edu.details %}<p style="margin-top: -5px; padding-left: 15px;"><em>{{ edu.details }}</em></p>{% endif %}
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+</body>
+</html>

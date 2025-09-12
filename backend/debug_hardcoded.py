@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+g #!/usr/bin/env python3
 """
 Debug script for hardcoded answers
 """

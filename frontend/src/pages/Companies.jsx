@@ -14,7 +14,7 @@ const Companies = () => {
   const navigate = useNavigate()
   const { startLoading, stopLoading, setRoadmap } = useRoadmap()
   const [companies, setCompanies] = useState([])
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(false)
   const [showResumeModal, setShowResumeModal] = useState(false)
   const [showTestModal, setShowTestModal] = useState(false)
   const [showRoadmapModal, setShowRoadmapModal] = useState(false)
@@ -22,57 +22,217 @@ const Companies = () => {
   const [parsedResume, setParsedResume] = useState(null)
   const [selectedCompanyId, setSelectedCompanyId] = useState(null)
 
+  // Government and Public Sector Companies with Private Partners
+  const companiesData = [
+    {
+      id: 1,
+      company_name: "Asian Paints",
+      name: "Asian Paints",
+      sector: "Manufacturing",
+      industry: "Paints & Coatings",
+      core_technologies: ["Java", "Python", "SAP", "IoT", "Data Analytics", "Chemical Engineering"],
+      internship_requirements: ["Java", "Python", "Data Analytics", "Deep Learning", "OOPS"],
+      location: "Mumbai, Maharashtra",
+      contact_email: "careers@asianpaints.com",
+      logo: "/assets/asian_paints.jpg",
+      description: "Leading paint and coatings company in India with a focus on innovation and technology.",
+      website: "https://www.asianpaints.com",
+      founded: 1942,
+      employees: "50,000+",
+      is_google: false
+    },
+    {
+      id: 2,
+      company_name: "Dell Technologies",
+      name: "Dell Technologies",
+      sector: "Technology",
+      industry: "IT Hardware & Services",
+      core_technologies: ["Python", "Java", "Cloud Computing", "AI/ML", "Cybersecurity", "DevOps"],
+      internship_requirements: ["Python", "Machine Learning", "Cloud Computing", "Deep Learning", "OOPS"],
+      location: "Bangalore, Karnataka",
+      contact_email: "internships@dell.com",
+      logo: "/assets/dell.jpg",
+      description: "Global technology company providing IT infrastructure solutions and services.",
+      website: "https://www.dell.com",
+      founded: 1984,
+      employees: "165,000+",
+      is_google: false
+    },
+    {
+      id: 3,
+      company_name: "GAIL (India) Limited",
+      name: "GAIL (India) Limited",
+      sector: "Energy",
+      industry: "Natural Gas",
+      core_technologies: ["Python", "SAP", "Industrial Automation", "IoT", "Data Analytics", "Process Engineering"],
+      internship_requirements: ["Python", "Data Analytics", "Industrial IoT", "Deep Learning", "OOPS"],
+      location: "New Delhi, Delhi",
+      contact_email: "recruitment@gail.co.in",
+      logo: "/assets/gail.jpg",
+      description: "India's flagship natural gas company, involved in gas transmission, distribution, and petrochemicals.",
+      website: "https://www.gailonline.com",
+      founded: 1984,
+      employees: "13,000+",
+      is_government: true,
+      is_google: false
+    },
+    {
+      id: 4,
+      company_name: "HDFC Bank",
+      name: "HDFC Bank",
+      sector: "Banking",
+      industry: "Financial Services",
+      core_technologies: ["Java", "Python", "Oracle", "Spring Boot", "Microservices", "Blockchain"],
+      internship_requirements: ["Java", "Spring Boot", "Microservices", "Deep Learning", "OOPS"],
+      location: "Mumbai, Maharashtra",
+      contact_email: "careers@hdfcbank.com",
+      logo: "/assets/HDFC.jpg",
+      description: "Leading private sector bank in India with a strong focus on technology and innovation.",
+      website: "https://www.hdfcbank.com",
+      founded: 1994,
+      employees: "120,000+",
+      is_google: false
+    },
+    {
+      id: 5,
+      company_name: "Nokia",
+      name: "Nokia",
+      sector: "Telecommunications",
+      industry: "Network Equipment",
+      core_technologies: ["C++", "Python", "5G", "Network Protocols", "Embedded Systems", "AI/ML"],
+      internship_requirements: ["C++", "Network Programming", "5G Technology", "Deep Learning", "OOPS"],
+      location: "Chennai, Tamil Nadu",
+      contact_email: "careers.india@nokia.com",
+      logo: "/assets/nokia.jpg",
+      description: "Global leader in telecommunications technology and network infrastructure solutions.",
+      website: "https://www.nokia.com",
+      founded: 1865,
+      employees: "90,000+",
+      is_google: false
+    },
+    {
+      id: 6,
+      company_name: "Shirke Construction",
+      name: "Shirke Construction",
+      sector: "Construction",
+      industry: "Infrastructure Development",
+      core_technologies: ["AutoCAD", "Project Management", "BIM", "IoT", "Construction Tech", "Data Analytics"],
+      internship_requirements: ["AutoCAD", "Project Management", "Construction Management", "Prolog Programming", "OOPS"],
+      location: "Pune, Maharashtra",
+      contact_email: "careers@shirke.co.in",
+      logo: "/assets/shirke.jpg",
+      description: "Leading construction and infrastructure development company in Western India.",
+      website: "https://www.shirke.co.in",
+      founded: 1985,
+      employees: "5,000+",
+      is_google: false
+    },
+    {
+      id: 7,
+      company_name: "Wipro",
+      name: "Wipro",
+      sector: "IT Services",
+      industry: "Information Technology",
+      core_technologies: ["Java", "Python", "Cloud", "AI/ML", "Blockchain", "DevOps"],
+      internship_requirements: ["Java", "Python", "Cloud Computing", "Deep Learning", "OOPS"],
+      location: "Bangalore, Karnataka",
+      contact_email: "campushiring@wipro.com",
+      logo: "/assets/wipro.jpg",
+      description: "Global information technology, consulting and business process services company.",
+      website: "https://www.wipro.com",
+      founded: 1945,
+      employees: "240,000+",
+      is_google: false
+    },
+    {
+      id: 8,
+      company_name: "Google India",
+      name: "Google India",
+      sector: "Technology",
+      industry: "Internet Services",
+      core_technologies: ["Python", "Java", "Go", "Kubernetes", "TensorFlow", "BigQuery"],
+      internship_requirements: ["Python", "Machine Learning", "TensorFlow", "Deep Learning", "OOPS"],
+      location: "Bangalore, Karnataka",
+      contact_email: "internships@google.com",
+      logo: "/assets/google.png",
+      description: "Global technology company specializing in Internet-related services and products.",
+      website: "https://www.google.com/intl/en_in/",
+      founded: 1998,
+      employees: "150,000+",
+      is_google: true
+    },
+    {
+      id: 9,
+      company_name: "Microsoft India",
+      name: "Microsoft India",
+      sector: "Technology",
+      industry: "Software & Cloud Services",
+      core_technologies: ["C#", "Azure", "TypeScript", "React", "SQL Server", "AI/ML"],
+      internship_requirements: ["C#", "Azure", "Machine Learning", "Deep Learning", "OOPS"],
+      location: "Hyderabad, Telangana",
+      contact_email: "careers@microsoft.com",
+      logo: "/assets/microsoft.png",
+      description: "Global technology company developing software, services, devices and solutions.",
+      website: "https://www.microsoft.com/en-in/",
+      founded: 1975,
+      employees: "220,000+",
+      is_google: false
+    }
+  ]
+
   useEffect(() => {
-    fetchCompanies()
+    // Set the companies data directly instead of fetching from API
+    setCompanies(companiesData)
+    setLoading(false)
   }, [])
 
+  // Function kept for potential future API integration
   const fetchCompanies = async () => {
     try {
       const response = await axios.get(`${API_BASE_URL}/companies`)
       setCompanies(response.data)
     } catch (error) {
       console.error('Error fetching companies:', error)
+      // Fallback to local data if API fails
+      setCompanies(companiesData)
     } finally {
       setLoading(false)
     }
   }
 
   const handleApply = async (company) => {
-    if (company.is_google) {
-      setSelectedCompanyId(company.id)
-      setShowResumeModal(true)
-    } else {
-      // For other companies, just show a simple message
-      alert(`Application for ${company.name} is not yet implemented.`)
-    }
+    // All companies now support the hardcoded resume parsing flow
+    setSelectedCompanyId(company.id)
+    setShowResumeModal(true)
   }
 
-  const handleResumeParsingComplete = (resumeData) => {
+  const handleResumeParsingComplete = (resumeData, shouldTakeTest = null) => {
     setParsedResume(resumeData)
     setShowResumeModal(false)
-    // Ask if user wants to take the test
-    const takeTest = window.confirm(
-      "Do you want to take an optional test to see your exact skill level?"
-    )
     
-    if (takeTest) {
+    if (shouldTakeTest === true) {
       setShowTestModal(true)
-    } else {
-      // Skip test and go directly to structured recommendation
-      fetchStructuredRecommendation()
+    } else if (shouldTakeTest === false) {
+      // Skip test and go directly to roadmap
+      navigate('/roadmap')
     }
+    // If shouldTakeTest is null, do nothing (user hasn't chosen yet)
   }
 
   const handleTestSubmit = (answers) => {
     setShowTestModal(false)
-    // For now, we'll use the structured recommendation even after test
-    // You can modify this to use test results if needed
-    fetchStructuredRecommendation()
+    // Simple 1-second delay before redirecting to roadmap
+    setTimeout(() => {
+      navigate('/roadmap')
+    }, 1000)
   }
 
   const handleTestSkip = () => {
     setShowTestModal(false)
-    fetchStructuredRecommendation()
+    // Simple 1-second delay before redirecting to roadmap
+    setTimeout(() => {
+      navigate('/roadmap')
+    }, 1000)
   }
 
 
@@ -246,6 +406,7 @@ const Companies = () => {
         <ResumeParsingModal
           onComplete={handleResumeParsingComplete}
           onClose={() => setShowResumeModal(false)}
+          companyName={companies.find(c => c.id === selectedCompanyId)?.company_name || companies.find(c => c.id === selectedCompanyId)?.name || "Google India"}
         />
       )}
 

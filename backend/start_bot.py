@@ -11,10 +11,10 @@ import os
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 
 if __name__ == "__main__":
-    print("🤖 Starting Bot API Server...")
-    print("📍 Server will be available at: http://localhost:8001")
-    print("📚 API Documentation: http://localhost:8001/docs")
-    print("💡 Press Ctrl+C to stop the server")
+    print("Starting Bot API Server...")
+    print("Server will be available at: http://localhost:8001")
+    print("API Documentation: http://localhost:8001/docs")
+    print("Press Ctrl+C to stop the server")
     print("-" * 50)
     
     try:
@@ -26,7 +26,7 @@ if __name__ == "__main__":
             log_level="info"
         )
     except KeyboardInterrupt:
-        print("\n🛑 Bot server stopped")
+        print("\nBot server stopped")
     except Exception as e:
-        print(f"❌ Error starting bot server: {e}")
+        print(f"Error starting bot server: {e}")
         sys.exit(1)

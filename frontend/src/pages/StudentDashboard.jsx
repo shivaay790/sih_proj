@@ -1,13 +1,18 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { useAuth } from '../contexts/AuthContext'
 import { useRoadmap } from '../contexts/RoadmapContext'
 import { useNavigate } from 'react-router-dom'
+import ResumeBuilder from '../components/ResumeBuilder'
+import axios from 'axios'
 
 const StudentDashboard = () => {
   const { user, logout } = useAuth()
   const { generateDemoRoadmap } = useRoadmap()
   const navigate = useNavigate()
   const [activeTab, setActiveTab] = useState('overview')
+  const [filteredCompanies, setFilteredCompanies] = useState([])
+  const [userSkills, setUserSkills] = useState([])
+  const [loading, setLoading] = useState(false)
 
   if (!user) {
     navigate('/auth')
@@ -32,6 +37,185 @@ const StudentDashboard = () => {
       day: 'numeric'
     })
   }
+
+  // Government and Public Sector Companies with Private Partners
+  const companiesData = [
+    {
+      id: 1,
+      company_name: "Asian Paints",
+      sector: "Manufacturing",
+      industry: "Paints & Coatings",
+      core_technologies: ["Java", "Python", "SAP", "IoT", "Data Analytics", "Chemical Engineering"],
+      internship_requirements: ["Java", "Python", "Data Analytics", "Deep Learning", "OOPS"],
+      location: "Mumbai, Maharashtra",
+      logo: "/assets/asian_paints.jpg",
+      match_score: 0
+    },
+    {
+      id: 2,
+      company_name: "Dell Technologies",
+      sector: "Technology",
+      industry: "IT Hardware & Services",
+      core_technologies: ["Python", "Java", "Cloud Computing", "AI/ML", "Cybersecurity", "DevOps"],
+      internship_requirements: ["Python", "Machine Learning", "Cloud Computing", "Deep Learning", "OOPS"],
+      location: "Bangalore, Karnataka",
+      logo: "/assets/dell.jpg",
+      match_score: 0
+    },
+    {
+      id: 3,
+      company_name: "GAIL (India) Limited",
+      sector: "Energy",
+      industry: "Natural Gas",
+      core_technologies: ["Python", "SAP", "Industrial Automation", "IoT", "Data Analytics", "Process Engineering"],
+      internship_requirements: ["Python", "Data Analytics", "Industrial IoT", "Deep Learning", "OOPS"],
+      location: "New Delhi, Delhi",
+      logo: "/assets/gail.jpg",
+      match_score: 0
+    },
+    {
+      id: 4,
+      company_name: "HDFC Bank",
+      sector: "Banking",
+      industry: "Financial Services",
+      core_technologies: ["Java", "Python", "Oracle", "Spring Boot", "Microservices", "Blockchain"],
+      internship_requirements: ["Java", "Spring Boot", "Microservices", "Deep Learning", "OOPS"],
+      location: "Mumbai, Maharashtra",
+      logo: "/assets/HDFC.jpg",
+      match_score: 0
+    },
+    {
+      id: 5,
+      company_name: "Nokia",
+      sector: "Telecommunications",
+      industry: "Network Equipment",
+      core_technologies: ["C++", "Python", "5G", "Network Protocols", "Embedded Systems", "AI/ML"],
+      internship_requirements: ["C++", "Network Programming", "5G Technology", "Deep Learning", "OOPS"],
+      location: "Chennai, Tamil Nadu",
+      logo: "/assets/nokia.jpg",
+      match_score: 0
+    },
+    {
+      id: 6,
+      company_name: "Shirke Construction",
+      sector: "Construction",
+      industry: "Infrastructure Development",
+      core_technologies: ["AutoCAD", "Project Management", "BIM", "IoT", "Construction Tech", "Data Analytics"],
+      internship_requirements: ["AutoCAD", "Project Management", "Construction Management", "Prolog Programming", "OOPS"],
+      location: "Pune, Maharashtra",
+      logo: "/assets/shirke.jpg",
+      match_score: 0
+    },
+    {
+      id: 7,
+      company_name: "Wipro",
+      sector: "IT Services",
+      industry: "Information Technology",
+      core_technologies: ["Java", "Python", "Cloud", "AI/ML", "Blockchain", "DevOps"],
+      internship_requirements: ["Java", "Python", "Cloud Computing", "Deep Learning", "OOPS"],
+      location: "Bangalore, Karnataka",
+      logo: "/assets/wipro.jpg",
+      match_score: 0
+    },
+    {
+      id: 8,
+      company_name: "Google India",
+      sector: "Technology",
+      industry: "Internet Services",
+      core_technologies: ["Python", "Java", "Go", "Kubernetes", "TensorFlow", "BigQuery"],
+      internship_requirements: ["Python", "Machine Learning", "TensorFlow", "Deep Learning", "OOPS"],
+      location: "Bangalore, Karnataka",
+      logo: "/assets/google.png",
+      match_score: 0
+    },
+    {
+      id: 9,
+      company_name: "Microsoft India",
+      sector: "Technology",
+      industry: "Software & Cloud Services",
+      core_technologies: ["C#", "Azure", "TypeScript", "React", "SQL Server", "AI/ML"],
+      internship_requirements: ["C#", "Azure", "Machine Learning", "Deep Learning", "OOPS"],
+      location: "Hyderabad, Telangana",
+      logo: "/assets/microsoft.png",
+      match_score: 0
+    }
+  ]
+
+  // Get user skills from profile or demo skills
+  const getUserSkills = () => {
+    // Demo skills for Demo Student or extract from user profile
+    if (profile?.firstName === 'Demo' && profile?.lastName === 'Student') {
+      return [
+        'Python', 'Machine Learning', 'Deep Learning', 'React', 'JavaScript', 
+        'HTML', 'CSS', 'Git', 'SQL', 'Data Analysis', 'Java', 'Node.js',
+        'Spring Boot', 'Azure', 'TensorFlow', 'C++', 'Cloud Computing'
+      ]
+    }
+    
+    // Try to extract from user profile or return default skills
+    return profile?.skills || [
+      'Python', 'JavaScript', 'React', 'HTML', 'CSS', 'Git', 'Java', 'Machine Learning'
+    ]
+  }
+
+  // Define missing skills that should be recommended for learning
+  const getMissingSkills = (userSkills) => {
+    const recommendedSkills = [
+      'Prolog Programming', 'Deep Learning', 'OOPS', 'Microservices', 
+      'Cloud Computing', 'DevOps', 'Blockchain', '5G Technology',
+      'Industrial IoT', 'AutoCAD', 'Construction Management'
+    ]
+    
+    return recommendedSkills.filter(skill => 
+      !userSkills.some(userSkill => 
+        userSkill.toLowerCase().includes(skill.toLowerCase()) ||
+        skill.toLowerCase().includes(userSkill.toLowerCase())
+      )
+    )
+  }
+
+  // Calculate skill match score between user skills and company requirements
+  const calculateSkillMatch = (userSkillsList, companyRequirements) => {
+    if (!userSkillsList.length || !companyRequirements.length) return 0
+    
+    const userSkillsLower = userSkillsList.map(skill => skill.toLowerCase())
+    const requirementsLower = companyRequirements.map(req => req.toLowerCase())
+    
+    const matches = requirementsLower.filter(req => 
+      userSkillsLower.some(skill => 
+        skill.includes(req) || req.includes(skill) ||
+        skill === req || 
+        (req === 'oops' && (skill.includes('object oriented') || skill.includes('oop'))) ||
+        (req === 'deep learning' && skill.includes('machine learning')) ||
+        (req === 'machine learning' && skill.includes('ml'))
+      )
+    )
+    
+    return Math.round((matches.length / requirementsLower.length) * 100)
+  }
+
+  // Filter and sort companies by skill match
+  const filterCompaniesBySkills = () => {
+    const skills = getUserSkills()
+    setUserSkills(skills)
+    
+    const companiesWithScores = companiesData.map(company => ({
+      ...company,
+      match_score: calculateSkillMatch(skills, company.internship_requirements)
+    }))
+    
+    // Sort by match score and take top 5
+    const sortedCompanies = companiesWithScores
+      .sort((a, b) => b.match_score - a.match_score)
+      .slice(0, 5)
+    
+    setFilteredCompanies(sortedCompanies)
+  }
+
+  // Effect to load filtered companies when component mounts
+  useEffect(() => {
+    filterCompaniesBySkills()
+  }, [profile])
 
   const AnalyticsTab = () => (
     <div className="space-y-6">
@@ -310,6 +494,119 @@ const StudentDashboard = () => {
             </div>
             <p className="text-sm text-purple-700">New NPTEL course on Advanced ML starts next week</p>
           </div>
+        </div>
+      </div>
+
+      {/* Recommended Companies Based on Skills */}
+      <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
+        <div className="flex items-center justify-between mb-6">
+          <div>
+            <h3 className="text-lg font-semibold text-gray-800">Recommended Companies</h3>
+            <p className="text-sm text-gray-600">Based on your skill set analysis</p>
+          </div>
+          <button 
+            onClick={() => navigate('/companies')}
+            className="text-blue-600 hover:text-blue-700 text-sm font-medium"
+          >
+            View All →
+          </button>
+        </div>
+        
+        <div className="space-y-4">
+          {filteredCompanies.map((company) => (
+            <div 
+              key={company.id}
+              className="flex items-center justify-between p-4 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors cursor-pointer"
+              onClick={() => navigate('/companies')}
+            >
+              <div className="flex items-center space-x-4">
+                <div className="w-12 h-12 bg-white rounded-lg shadow-sm flex items-center justify-center">
+                  <img 
+                    src={company.logo} 
+                    alt={company.company_name}
+                    className="w-8 h-8 object-contain"
+                    onError={(e) => {
+                      e.target.style.display = 'none'
+                      e.target.nextSibling.style.display = 'flex'
+                    }}
+                  />
+                  <div 
+                    className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center text-blue-600 font-bold text-sm"
+                    style={{ display: 'none' }}
+                  >
+                    {company.company_name.charAt(0)}
+                  </div>
+                </div>
+                <div>
+                  <h4 className="font-medium text-gray-900">{company.company_name}</h4>
+                  <p className="text-sm text-gray-600">{company.industry} • {company.location}</p>
+                  <div className="flex flex-wrap gap-1 mt-1">
+                    {company.internship_requirements.slice(0, 3).map((skill, index) => (
+                      <span 
+                        key={index}
+                        className={`text-xs px-2 py-1 rounded-full ${
+                          userSkills.some(userSkill => 
+                            userSkill.toLowerCase().includes(skill.toLowerCase()) ||
+                            skill.toLowerCase().includes(userSkill.toLowerCase())
+                          ) 
+                            ? 'bg-green-100 text-green-700' 
+                            : 'bg-red-100 text-red-700'
+                        }`}
+                      >
+                        {skill}
+                      </span>
+                    ))}
+                    {company.internship_requirements.length > 3 && (
+                      <span className="text-xs text-gray-500">
+                        +{company.internship_requirements.length - 3} more
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+              <div className="text-right">
+                <div className={`text-lg font-bold ${
+                  company.match_score >= 70 ? 'text-green-600' :
+                  company.match_score >= 50 ? 'text-yellow-600' :
+                  'text-red-600'
+                }`}>
+                  {company.match_score}%
+                </div>
+                <div className="text-xs text-gray-500">Match Score</div>
+                <div className="mt-2">
+                  <div className="w-16 bg-gray-200 rounded-full h-2">
+                    <div 
+                      className={`h-2 rounded-full ${
+                        company.match_score >= 70 ? 'bg-green-500' :
+                        company.match_score >= 50 ? 'bg-yellow-500' :
+                        'bg-red-500'
+                      }`}
+                      style={{ width: `${company.match_score}%` }}
+                    ></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Missing Skills Summary */}
+        <div className="mt-6 p-4 bg-orange-50 border border-orange-200 rounded-lg">
+          <h4 className="font-medium text-orange-900 mb-2">Skills to improve for better matches:</h4>
+          <div className="flex flex-wrap gap-2">
+            {getMissingSkills(userSkills).slice(0, 8).map((skill, index) => (
+              <span 
+                key={index}
+                className="text-xs px-2 py-1 bg-orange-100 text-orange-700 rounded-full"
+              >
+                {skill}
+              </span>
+            ))}
+          </div>
+          <p className="text-xs text-orange-700 mt-2">
+            Developing these skills could increase your match scores with top companies. 
+            Focus on <strong>Prolog Programming</strong>, <strong>Deep Learning</strong>, and <strong>OOPS</strong> for immediate impact.
+          </p>
         </div>
       </div>
     </div>
@@ -626,6 +923,29 @@ const StudentDashboard = () => {
                 </svg>
               </div>
             </button>
+            
+            {/* Resume Builder Quick Action */}
+            <button 
+              onClick={() => setActiveTab('resume')}
+              className="bg-gradient-to-r from-purple-600 to-purple-700 text-white rounded-lg p-4 hover:from-purple-700 hover:to-purple-800 transition-all transform hover:scale-[1.02] shadow-lg"
+            >
+              <div className="flex items-center justify-between">
+                <div className="flex items-center space-x-3">
+                  <div className="bg-purple-500 bg-opacity-30 p-2 rounded-lg">
+                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    </svg>
+                  </div>
+                  <div className="text-left">
+                    <p className="font-semibold">Resume Builder</p>
+                    <p className="text-xs text-purple-100">Professional resume creation</p>
+                  </div>
+                </div>
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                </svg>
+              </div>
+            </button>
           </div>
           
           {/* Government Services Grid */}
@@ -679,6 +999,19 @@ const StudentDashboard = () => {
                 </div>
                 <p className="text-sm font-medium text-gray-800">Progress Report</p>
                 <p className="text-xs text-gray-500 mt-1">View analytics</p>
+              </button>
+              
+              <button 
+                onClick={() => setActiveTab('resume')}
+                className="p-4 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors text-center"
+              >
+                <div className="bg-indigo-50 p-3 rounded-lg mx-auto mb-3 w-fit border border-indigo-100">
+                  <svg className="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                  </svg>
+                </div>
+                <p className="text-sm font-medium text-gray-800">Resume Builder</p>
+                <p className="text-xs text-gray-500 mt-1">Create professional resume</p>
               </button>
             </div>
           </div>
@@ -1008,6 +1341,21 @@ const StudentDashboard = () => {
                   <span>Progress Analytics</span>
                 </div>
               </button>
+              <button
+                onClick={() => setActiveTab('resume')}
+                className={`py-4 px-1 border-b-2 font-medium text-sm transition-colors ${
+                  activeTab === 'resume'
+                    ? 'border-blue-600 text-blue-600'
+                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                }`}
+              >
+                <div className="flex items-center space-x-2">
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                  </svg>
+                  <span>Resume Builder</span>
+                </div>
+              </button>
             </nav>
           </div>
         </div>
@@ -1018,6 +1366,7 @@ const StudentDashboard = () => {
         {activeTab === 'analytics' && (
           <AnalyticsTab />
         )}
+        {activeTab === 'resume' && <ResumeBuilder />}
       </div>
     </div>
   )

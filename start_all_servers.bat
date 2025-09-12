@@ -35,3 +35,4 @@ echo - Bot API Documentation: http://localhost:8001/docs
 echo.
 echo Press any key to exit this launcher...
 pause
+

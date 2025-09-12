@@ -1,0 +1,17 @@
+# requirements.txt
+
+# Core AI and NLP Libraries
+google-generativeai
+spacy
+keybert
+sentence-transformers
+
+# GitHub API Client
+PyGithub
+
+# PDF Rendering
+Jinja2
+weasyprint
+
+# Environment Variable Management
+python-dotenv

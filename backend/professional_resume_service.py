@@ -53,7 +53,7 @@ class ProfessionalResumeService:
         if not self.gemini_api_key:
             print("Warning: GEMINI_API_KEY not set. Resume generation may fail.")
         else:
-            print(f"✅ GEMINI_API_KEY loaded: {self.gemini_api_key[:10]}...")
+            print("✅ GEMINI_API_KEY loaded.")
             
         if not self.github_token:
             print("Warning: GITHUB_TOKEN not set. GitHub analysis will be limited.")

@@ -14,10 +14,10 @@ if __name__ == '__main__':
     print("--- INTELLIGENT RESUME ARCHITECT ---")
 
     # --- STEP 0: LOAD SECURE CONFIGURATION ---
-    GITHUB_PAT = os.environ.get('GITHUB_TOKEN') or 'fallback_token'
-    GOOGLE_API_KEY = os.environ.get('GOOGLE_API_KEY') or 'REMOVED_GOOGLE_KEY'
-    
-    print(f"✅ Configuration loaded with API key fallbacks")
+    GITHUB_PAT = os.environ.get('GITHUB_TOKEN')
+    GOOGLE_API_KEY = os.environ.get('GOOGLE_API_KEY')  # Optional (may be unused by this entrypoint)
+
+    print("✅ Configuration loaded.")
 
     # --- STEP 1: DEFINE INPUTS ---
     github_url = "https://github.com/example"

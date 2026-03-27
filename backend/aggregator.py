@@ -1,9 +1,25 @@
 import os
 import re
 import spacy
-from github import Github, GithubException, Auth
 import json
 from dotenv import load_dotenv
+
+# Optional GitHub import - only if PyGithub is installed
+try:
+    from github import Github, GithubException, Auth
+    GITHUB_AVAILABLE = True
+except ImportError:
+    GITHUB_AVAILABLE = False
+    print("⚠️  PyGithub not available. GitHub integration will be disabled.")
+    # Create dummy classes to avoid errors
+    class Github:
+        pass
+    class GithubException(Exception):
+        pass
+    class Auth:
+        class Token:
+            def __init__(self, token):
+                pass
 
 # Load environment variables from .env file
 load_dotenv()
@@ -40,6 +56,10 @@ def analyze_github_profile(github_url, github_token=None):
     """
     Performs a deep analysis of a GitHub profile, inspecting files and file structure.
     """
+    if not GITHUB_AVAILABLE:
+        print("⚠️  GitHub integration not available. Install PyGithub to enable this feature.")
+        return None
+    
     profile_data = {'projects': [], 'skills': set()}
     try:
         username = github_url.strip('/').split('/')[-1]

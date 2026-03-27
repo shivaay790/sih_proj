@@ -153,7 +153,8 @@ def aggregate_candidate_information(github_url, personal_text, github_token=None
 
 # --- EXAMPLE USAGE ---
 if __name__ == '__main__':
-    GITHUB_PAT = "REMOVED_GITHUB_TOKEN"
+    # Use GitHub token only from environment; do not hard-code secrets.
+    GITHUB_PAT = os.environ.get("GITHUB_TOKEN")
     if not GITHUB_PAT:
         print("Warning: GITHUB_TOKEN environment variable not set. Running with lower API rate limits.")
 

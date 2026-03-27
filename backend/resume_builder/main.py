@@ -15,12 +15,7 @@ if __name__ == '__main__':
 
     # --- STEP 0: LOAD SECURE CONFIGURATION ---
     GITHUB_PAT = os.environ.get('GITHUB_TOKEN')
-    GOOGLE_API_KEY = os.environ.get('GOOGLE_API_KEY') 
-    
-    # Use fallback values if API keys not found
-    GITHUB_PAT = GITHUB_PAT or 'fallback_token'
-    GOOGLE_API_KEY = GOOGLE_API_KEY or 'REMOVED_GOOGLE_KEY'
-    print(f"✅ Configuration loaded with API key fallbacks")
+    GOOGLE_API_KEY = os.environ.get('GOOGLE_API_KEY')  # Required by resume customizer module
 
     # --- STEP 1: DEFINE INPUTS ---
     github_url = "https://github.com/example"

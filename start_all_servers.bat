@@ -17,7 +17,7 @@ start "Bot API" cmd /k "cd backend && python start_bot.py"
 timeout /t 3 /nobreak >nul
 
 echo Starting Main Backend Server...
-start "Main Backend" cmd /k "cd backend && venv\Scripts\activate && python main.py"
+start "Main Backend" cmd /k "cd backend && call venv\Scripts\activate && uvicorn api_main:app --reload --port 8000"
 
 timeout /t 3 /nobreak >nul
 

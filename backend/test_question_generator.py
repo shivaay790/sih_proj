@@ -35,7 +35,7 @@ def test_question_generation():
         print("Please set your Gemini API key in the .env file")
         return False
     
-    print(f"✅ API Key found: {api_key[:10]}...")
+    print("✅ GEMINI_API_KEY found in environment variables")
     print()
     
     # Generate questions

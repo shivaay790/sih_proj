@@ -16,30 +16,13 @@ def generate_customized_resume_content(candidate_profile, job_requirements):
         # Force reload environment variables
         load_dotenv(override=True)
         
-        # Use GEMINI_API_KEY - try multiple methods to get it
+        # Gemini API key must come from environment variables only
         api_key = os.environ.get("GEMINI_API_KEY")
-        if not api_key:
-            # Try reading directly from .env file
-            try:
-                with open('.env', 'r') as f:
-                    for line in f:
-                        if line.startswith('GEMINI_API_KEY='):
-                            api_key = line.split('=', 1)[1].strip()
-                            break
-            except:
-                pass
-        
-        # Fallback hardcoded API key (TEMPORARY FIX)
-        if not api_key:
-            api_key = "REMOVED_GOOGLE_KEY"  # Your API key from .env file
         
         if not api_key:
             print("Error: GEMINI_API_KEY environment variable not set.")
-            print("Available env vars:", [k for k in os.environ.keys() if 'API' in k])
             return generate_fallback_resume_content(candidate_profile, job_requirements)
-        
-        print(f"✅ Found API key: {api_key[:10]}...")  # Show first 10 chars for debugging
-        
+
         genai.configure(api_key=api_key)
         model = genai.GenerativeModel('gemini-1.5-flash-latest')
         

@@ -1,75 +1,76 @@
 @echo off
-echo 🚀 COMPLETE SETUP AND RUN SCRIPT
-echo ================================================
-echo This script will:
-echo 1. Install all Python dependencies (including Selenium)
-echo 2. Install spaCy model
-echo 3. Install Node.js dependencies
-echo 4. Start all servers
-echo.
-echo Press any key to continue...
-pause
+setlocal enabledelayedexpansion
 
-echo.
-echo 📦 STEP 1: Installing Python Dependencies...
-echo ================================================
-cd backend
-echo Activating virtual environment...
-call venv\Scripts\activate
-echo Installing requirements...
-pip install -r requirements.txt
+echo ===================================================
+echo   InternSathi - All-in-One Launcher & Setup
+echo ===================================================
 echo.
 
-echo 📦 STEP 2: Installing spaCy Model...
-echo ================================================
-python -m spacy download en_core_web_sm
+cd /d "%~dp0"
+
+:: Step 1: Check and setup Python Virtual Environment
+echo [1/4] Checking Python Virtual Environment...
+if not exist "backend\venv" (
+    echo [*] Creating virtual environment in backend\venv...
+    python -m venv backend\venv
+    if errorlevel 1 (
+        echo [!] Failed to create virtual environment. Please ensure Python is installed and added to PATH.
+        pause
+        exit /b 1
+    )
+)
+
+:: Step 2: Install Python dependencies
+echo [2/4] Checking & Installing Python Dependencies...
+call backend\venv\Scripts\activate.bat
+python -m pip install --upgrade pip --quiet
+pip install -r backend\requirements.txt --quiet
+python -m spacy download en_core_web_sm --quiet
+
+:: Step 3: Install Frontend Dependencies
+echo [3/4] Checking Frontend Dependencies...
+if not exist "frontend\node_modules" (
+    echo [*] Installing Node.js packages...
+    cd frontend
+    call npm install
+    cd ..
+)
+
+:: Step 4: Start All Services
+echo [4/4] Starting InternSathi Servers...
 echo.
 
-echo 📦 STEP 3: Installing Node.js Dependencies...
-echo ================================================
-cd ..\frontend
-echo Installing npm packages...
-npm install
-echo.
+:: Start Main Backend API (Port 8000)
+echo [*] Launching Main Backend API on http://localhost:8000...
+start "InternSathi - Main Backend API (Port 8000)" cmd /k "cd /d "%~dp0backend" && call venv\Scripts\activate.bat && python api_main.py"
 
-echo 🚀 STEP 4: Starting All Servers...
-echo ================================================
-cd ..
-echo Starting Bot API Server...
-start "Bot API" cmd /k "cd backend && venv\Scripts\activate && python start_bot.py"
+:: Wait 2 seconds
+timeout /t 2 /nobreak >nul
 
-timeout /t 3 /nobreak >nul
+:: Start Bot & Dispute API (Port 8001)
+echo [*] Launching Bot & Dispute API on http://localhost:8001...
+start "InternSathi - Bot API (Port 8001)" cmd /k "cd /d "%~dp0backend" && call venv\Scripts\activate.bat && python bot_api.py"
 
-echo Starting Main Backend Server (with Selenium)...
-start "Main Backend" cmd /k "cd backend && venv\Scripts\activate && python main.py"
+:: Wait 2 seconds
+timeout /t 2 /nobreak >nul
 
-timeout /t 3 /nobreak >nul
-
-echo Starting Frontend Server...
-start "Frontend" cmd /k "cd frontend && npm run dev"
+:: Start Frontend (Port 5173)
+echo [*] Launching Frontend UI on http://localhost:5173...
+start "InternSathi - Frontend UI" cmd /k "cd /d "%~dp0frontend" && npm run dev"
 
 echo.
-echo ✅ ALL SETUP COMPLETE AND SERVERS STARTING!
-echo ================================================
+echo ===================================================
+echo   All Services Successfully Launched!
+echo ===================================================
 echo.
-echo 🌐 Access URLs:
-echo - Main Application: http://localhost:3000
-echo - Bot Interface: http://localhost:3000/bot
-echo - API Documentation: http://localhost:8000/docs
-echo - Bot API Documentation: http://localhost:8001/docs
+echo   * Frontend Web App:     http://localhost:5173
+echo   * Main Backend API:     http://localhost:8000
+echo   * Backend Docs (Swagger): http://localhost:8000/docs
+echo   * Bot Service API:      http://localhost:8001
+echo   * Bot Docs (Swagger):   http://localhost:8001/docs
 echo.
-echo 🔧 Features Available:
-echo - ✅ Selenium Web Scraping (4 Government Sites)
-echo - ✅ Resume Parsing & Skill Extraction
-echo - ✅ AI-Powered Question Generation
-echo - ✅ Government-Style UI
-echo - ✅ Help & Dispute Bot
-echo.
-echo 📋 Government Sites Being Scraped:
-echo - SWAYAM (swayam.gov.in)
-echo - Skill India Digital (skillindiadigital.gov.in)
-echo - National Digital Library (ndl.gov.in)
-echo - NPTEL (nptel.ac.in)
-echo.
-echo Press any key to exit this launcher...
-pause
+echo ===================================================
+echo   Press any key to close this launcher window.
+echo   (Servers will continue running in their windows)
+echo ===================================================
+pause >nul

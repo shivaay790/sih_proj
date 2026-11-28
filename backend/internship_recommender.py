@@ -857,7 +857,8 @@ class InternshipRecommender:
             """
             
             # Call Gemini API
-            url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key={gemini_api_key}"
+            model_name = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash")
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={gemini_api_key}"
             
             payload = {
                 "contents": [{

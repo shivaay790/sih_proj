@@ -24,7 +24,8 @@ def generate_customized_resume_content(candidate_profile, job_requirements):
             return generate_fallback_resume_content(candidate_profile, job_requirements)
 
         genai.configure(api_key=api_key)
-        model = genai.GenerativeModel('gemini-1.5-flash-latest')
+        model_name = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash")
+        model = genai.GenerativeModel(model_name)
         
         master_prompt = f"""
         You are an expert resume editor. Your task is to create a powerful, single-page resume by selecting, rephrasing, and summarizing a candidate's detailed information to fit a specific job.

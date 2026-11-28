@@ -9,13 +9,14 @@ def generate_customized_resume_content(candidate_profile, job_requirements):
     print("\n[INFO] Connecting to Google Gemini API for content generation...")
     
     try:
-        api_key = os.environ.get("GOOGLE_API_KEY")
+        api_key = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
         if not api_key:
-            print("Error: GOOGLE_API_KEY environment variable not set.")
+            print("Error: GEMINI_API_KEY / GOOGLE_API_KEY environment variable not set.")
             return None
         
         genai.configure(api_key=api_key)
-        model = genai.GenerativeModel('gemini-1.5-flash-latest')
+        model_name = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash")
+        model = genai.GenerativeModel(model_name)
         
         master_prompt = f"""
         You are an expert resume editor. Your task is to create a powerful, single-page resume by selecting, rephrasing, and summarizing a candidate's detailed information to fit a specific job.

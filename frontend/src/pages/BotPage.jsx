@@ -3,8 +3,9 @@ import BotChat from '../components/BotChat';
 import DisputeForm from '../components/DisputeForm';
 import BotFloatingBubble from '../components/BotFloatingBubble';
 import axios from 'axios';
+import { BOT_API_BASE_URL } from '../config';
 
-const API_BASE_URL = 'http://localhost:8001';
+const API_BASE_URL = BOT_API_BASE_URL;
 
 const BotPage = () => {
   const [isChatOpen, setIsChatOpen] = useState(false);

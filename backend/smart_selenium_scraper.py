@@ -292,7 +292,8 @@ class SmartGovernmentScraper:
             """
             
             # Call Gemini API
-            url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent"
+            model_name = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash")
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent"
             headers = {
                 "Content-Type": "application/json",
             }

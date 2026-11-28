@@ -4,6 +4,7 @@ import { useRoadmap } from '../contexts/RoadmapContext'
 import { useNavigate } from 'react-router-dom'
 import ResumeBuilder from '../components/ResumeBuilder'
 import axios from 'axios'
+import { API_BASE_URL } from '../config'
 
 const StudentDashboard = () => {
   const { user, logout } = useAuth()
@@ -11,6 +12,7 @@ const StudentDashboard = () => {
   const navigate = useNavigate()
   const [activeTab, setActiveTab] = useState('overview')
   const [filteredCompanies, setFilteredCompanies] = useState([])
+  const [allCompanies, setAllCompanies] = useState([])
   const [userSkills, setUserSkills] = useState([])
   const [loading, setLoading] = useState(false)
 
@@ -38,144 +40,16 @@ const StudentDashboard = () => {
     })
   }
 
-  // Government and Public Sector Companies with Private Partners
-  const companiesData = [
-    {
-      id: 1,
-      company_name: "Asian Paints",
-      sector: "Manufacturing",
-      industry: "Paints & Coatings",
-      core_technologies: ["Java", "Python", "SAP", "IoT", "Data Analytics", "Chemical Engineering"],
-      internship_requirements: ["Java", "Python", "Data Analytics", "Deep Learning", "OOPS"],
-      location: "Mumbai, Maharashtra",
-      logo: "/assets/asian_paints.jpg",
-      match_score: 0
-    },
-    {
-      id: 2,
-      company_name: "Dell Technologies",
-      sector: "Technology",
-      industry: "IT Hardware & Services",
-      core_technologies: ["Python", "Java", "Cloud Computing", "AI/ML", "Cybersecurity", "DevOps"],
-      internship_requirements: ["Python", "Machine Learning", "Cloud Computing", "Deep Learning", "OOPS"],
-      location: "Bangalore, Karnataka",
-      logo: "/assets/dell.jpg",
-      match_score: 0
-    },
-    {
-      id: 3,
-      company_name: "GAIL (India) Limited",
-      sector: "Energy",
-      industry: "Natural Gas",
-      core_technologies: ["Python", "SAP", "Industrial Automation", "IoT", "Data Analytics", "Process Engineering"],
-      internship_requirements: ["Python", "Data Analytics", "Industrial IoT", "Deep Learning", "OOPS"],
-      location: "New Delhi, Delhi",
-      logo: "/assets/gail.jpg",
-      match_score: 0
-    },
-    {
-      id: 4,
-      company_name: "HDFC Bank",
-      sector: "Banking",
-      industry: "Financial Services",
-      core_technologies: ["Java", "Python", "Oracle", "Spring Boot", "Microservices", "Blockchain"],
-      internship_requirements: ["Java", "Spring Boot", "Microservices", "Deep Learning", "OOPS"],
-      location: "Mumbai, Maharashtra",
-      logo: "/assets/HDFC.jpg",
-      match_score: 0
-    },
-    {
-      id: 5,
-      company_name: "Nokia",
-      sector: "Telecommunications",
-      industry: "Network Equipment",
-      core_technologies: ["C++", "Python", "5G", "Network Protocols", "Embedded Systems", "AI/ML"],
-      internship_requirements: ["C++", "Network Programming", "5G Technology", "Deep Learning", "OOPS"],
-      location: "Chennai, Tamil Nadu",
-      logo: "/assets/nokia.jpg",
-      match_score: 0
-    },
-    {
-      id: 6,
-      company_name: "Shirke Construction",
-      sector: "Construction",
-      industry: "Infrastructure Development",
-      core_technologies: ["AutoCAD", "Project Management", "BIM", "IoT", "Construction Tech", "Data Analytics"],
-      internship_requirements: ["AutoCAD", "Project Management", "Construction Management", "Prolog Programming", "OOPS"],
-      location: "Pune, Maharashtra",
-      logo: "/assets/shirke.jpg",
-      match_score: 0
-    },
-    {
-      id: 7,
-      company_name: "Wipro",
-      sector: "IT Services",
-      industry: "Information Technology",
-      core_technologies: ["Java", "Python", "Cloud", "AI/ML", "Blockchain", "DevOps"],
-      internship_requirements: ["Java", "Python", "Cloud Computing", "Deep Learning", "OOPS"],
-      location: "Bangalore, Karnataka",
-      logo: "/assets/wipro.jpg",
-      match_score: 0
-    },
-    {
-      id: 8,
-      company_name: "Google India",
-      sector: "Technology",
-      industry: "Internet Services",
-      core_technologies: ["Python", "Java", "Go", "Kubernetes", "TensorFlow", "BigQuery"],
-      internship_requirements: ["Python", "Machine Learning", "TensorFlow", "Deep Learning", "OOPS"],
-      location: "Bangalore, Karnataka",
-      logo: "/assets/google.png",
-      match_score: 0
-    },
-    {
-      id: 9,
-      company_name: "Microsoft India",
-      sector: "Technology",
-      industry: "Software & Cloud Services",
-      core_technologies: ["C#", "Azure", "TypeScript", "React", "SQL Server", "AI/ML"],
-      internship_requirements: ["C#", "Azure", "Machine Learning", "Deep Learning", "OOPS"],
-      location: "Hyderabad, Telangana",
-      logo: "/assets/microsoft.png",
-      match_score: 0
-    }
-  ]
-
-  // Get user skills from profile or demo skills
+  // Get user skills dynamically from profile
   const getUserSkills = () => {
-    // Demo skills for Demo Student or extract from user profile
-    if (profile?.firstName === 'Demo' && profile?.lastName === 'Student') {
-      return [
-        'Python', 'Machine Learning', 'Deep Learning', 'React', 'JavaScript', 
-        'HTML', 'CSS', 'Git', 'SQL', 'Data Analysis', 'Java', 'Node.js',
-        'Spring Boot', 'Azure', 'TensorFlow', 'C++', 'Cloud Computing'
-      ]
+    if (Array.isArray(profile?.skills)) {
+      return profile.skills
     }
-    
-    // Try to extract from user profile or return default skills
-    return profile?.skills || [
-      'Python', 'JavaScript', 'React', 'HTML', 'CSS', 'Git', 'Java', 'Machine Learning'
-    ]
-  }
-
-  // Define missing skills that should be recommended for learning
-  const getMissingSkills = (userSkills) => {
-    const recommendedSkills = [
-      'Prolog Programming', 'Deep Learning', 'OOPS', 'Microservices', 
-      'Cloud Computing', 'DevOps', 'Blockchain', '5G Technology',
-      'Industrial IoT', 'AutoCAD', 'Construction Management'
-    ]
-    
-    return recommendedSkills.filter(skill => 
-      !userSkills.some(userSkill => 
-        userSkill.toLowerCase().includes(skill.toLowerCase()) ||
-        skill.toLowerCase().includes(userSkill.toLowerCase())
-      )
-    )
+    return ['Python', 'JavaScript', 'React', 'HTML', 'CSS', 'Git', 'SQL']
   }
 
   // Calculate skill match score between user skills and company requirements
-  const calculateSkillMatch = (userSkillsList, companyRequirements) => {
+  const calculateSkillMatch = (userSkillsList, companyRequirements = []) => {
     if (!userSkillsList.length || !companyRequirements.length) return 0
     
     const userSkillsLower = userSkillsList.map(skill => skill.toLowerCase())
@@ -194,27 +68,56 @@ const StudentDashboard = () => {
     return Math.round((matches.length / requirementsLower.length) * 100)
   }
 
-  // Filter and sort companies by skill match
-  const filterCompaniesBySkills = () => {
-    const skills = getUserSkills()
-    setUserSkills(skills)
+  // Dynamically find missing skills based on companies requirements
+  const getMissingSkills = (currentSkills) => {
+    const allReqs = new Set()
+    allCompanies.forEach(comp => {
+      (comp.internship_requirements || []).forEach(req => allReqs.add(req))
+    })
     
-    const companiesWithScores = companiesData.map(company => ({
-      ...company,
-      match_score: calculateSkillMatch(skills, company.internship_requirements)
-    }))
+    const currentLower = (currentSkills || []).map(s => s.toLowerCase())
+    const missing = []
     
-    // Sort by match score and take top 5
-    const sortedCompanies = companiesWithScores
-      .sort((a, b) => b.match_score - a.match_score)
-      .slice(0, 5)
+    allReqs.forEach(req => {
+      const isPresent = currentLower.some(s => s.includes(req.toLowerCase()) || req.toLowerCase().includes(s))
+      if (!isPresent) {
+        missing.push(req)
+      }
+    })
     
-    setFilteredCompanies(sortedCompanies)
+    return missing.length > 0 ? missing : ['Deep Learning', 'System Design', 'Cloud Computing', 'DevOps']
   }
 
-  // Effect to load filtered companies when component mounts
+  // Fetch companies from backend API
   useEffect(() => {
-    filterCompaniesBySkills()
+    const fetchAndProcess = async () => {
+      try {
+        setLoading(true)
+        const response = await axios.get(`${API_BASE_URL}/api/companies`)
+        const data = Array.isArray(response.data) ? response.data : (response.data?.companies || [])
+        setAllCompanies(data)
+        
+        const skills = getUserSkills()
+        setUserSkills(skills)
+        
+        const companiesWithScores = data.map(company => ({
+          ...company,
+          match_score: calculateSkillMatch(skills, company.internship_requirements || [])
+        }))
+        
+        const sortedCompanies = companiesWithScores
+          .sort((a, b) => b.match_score - a.match_score)
+          .slice(0, 5)
+        
+        setFilteredCompanies(sortedCompanies)
+      } catch (err) {
+        console.error('Failed to load companies for dashboard:', err)
+      } finally {
+        setLoading(false)
+      }
+    }
+    
+    fetchAndProcess()
   }, [profile])
 
   const AnalyticsTab = () => (

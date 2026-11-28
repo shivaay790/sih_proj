@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react'
 import axios from 'axios'
-
-const API_BASE_URL = 'http://localhost:8000'
+import { API_BASE_URL } from '../config'
 
 const TestModal = ({ onSubmit, onSkip, onClose, parsedResume, companyId, companyName }) => {
   const [questions, setQuestions] = useState([])

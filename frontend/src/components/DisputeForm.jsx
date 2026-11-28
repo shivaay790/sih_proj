@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import axios from 'axios';
+import { BOT_API_BASE_URL } from '../config';
 
-const API_BASE_URL = 'http://localhost:8001';
+const API_BASE_URL = BOT_API_BASE_URL;
 
 const DisputeForm = ({ isOpen, onClose, userProfile, onDisputeCreated }) => {
   const [formData, setFormData] = useState({

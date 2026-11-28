@@ -1,8 +1,7 @@
 import React, { useState, useCallback } from 'react'
 import axios from 'axios'
 import FileUpload from './FileUpload'
-
-const API_BASE_URL = 'http://localhost:8000'
+import { API_BASE_URL } from '../config'
 
 const ResumeParsingModal = ({ onComplete, onClose, companyName = "Google India" }) => {
   const [isParsing, setIsParsing] = useState(false)

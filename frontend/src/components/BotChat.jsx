@@ -2,8 +2,9 @@ import React, { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
 import VoiceRecorder from './VoiceRecorder';
 import TextToSpeech from './TextToSpeech';
+import { BOT_API_BASE_URL } from '../config';
 
-const API_BASE_URL = 'http://localhost:8001';
+const API_BASE_URL = BOT_API_BASE_URL;
 
 const BotChat = ({ isOpen, onClose, userProfile }) => {
   const [messages, setMessages] = useState([]);

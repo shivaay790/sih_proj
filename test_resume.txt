@@ -1,0 +1,15 @@
+
+    John Smith
+    Email: john.smith@email.com
+    Phone: +91-9876543210
+    
+    EDUCATION:
+    - B.Tech Computer Science, IIT Delhi, 2022
+    
+    EXPERIENCE:
+    - Software Developer, Google, 2022-2024
+    - Built web applications using Python and React
+    
+    SKILLS:
+    Python, JavaScript, React, Node.js, Machine Learning, SQL
+    

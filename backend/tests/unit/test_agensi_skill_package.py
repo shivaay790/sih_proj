@@ -73,6 +73,41 @@ class TestPackageShape:
             if path.is_file():
                 assert path.suffix.lower() in allowed, f"unexpected file type: {path}"
 
+    def test_listing_name_is_not_filename_shaped(self):
+        """Agensi rejects a listing Name written like a file name."""
+        text = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
+        name = re.search(r"^name:\s*(.+)$", text, re.M).group(1).strip()
+        assert "-" not in name and "_" not in name, f"{name!r} looks like a slug"
+        assert len(name) <= 60, f"listing Name limit is 60 characters, got {len(name)}"
+
+    def test_analyser_reads_no_sibling_files(self):
+        """Agensi runs each script alone from a temp file.
+
+        Anything it tries to load from beside itself will not be there, so the
+        only permitted read is the resume the caller names.
+        """
+        source = SCRIPT.read_text(encoding="utf-8")
+        assert "Path(__file__)" not in source, "script locates itself to find data"
+        reads = re.findall(r"\b(?:open|read_text|read_bytes)\s*\(", source)
+        assert len(reads) == 1, f"expected only the resume read, found {len(reads)}"
+
+    def test_analyser_runs_alone_in_an_empty_directory(self, tmp_path):
+        """The decisive test: copy only the script, run it, expect a report."""
+        import shutil
+        solo = tmp_path / "solo"
+        solo.mkdir()
+        shutil.copy(SCRIPT, solo / SCRIPT.name)
+        result = subprocess.run(
+            [sys.executable, str(solo / SCRIPT.name), "--role", "backend engineer"],
+            input=RESUME, cwd=str(solo), capture_output=True, text=True, timeout=120,
+        )
+        assert result.returncode == 0, result.stderr[-500:]
+        assert "gap" in json.loads(result.stdout)
+
+    def test_embedded_datasets_are_present(self, analyser):
+        for key in ("SKILLS", "ROLES", "LEARNING_RESOURCES"):
+            assert hasattr(analyser, key), f"missing embedded dataset {key}"
+
     def test_analyser_imports_only_the_standard_library(self):
         """Buyers' agents install nothing, so third-party imports would break it."""
         source = SCRIPT.read_text(encoding="utf-8")

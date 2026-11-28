@@ -1,5 +1,5 @@
 ---
-name: resume-skill-gap-analyzer
+name: Resume skill gap analyzer
 description: Compares a resume against a target role or company's requirements and returns the skills already matched, the gaps remaining, and a prioritised learning roadmap with free resources and a practice task for each gap. Runs offline, deterministically, with no API key and no account.
 ---
 
@@ -104,12 +104,15 @@ If you as the agent already have model access, you can add value on top of the r
 
 | Path | Purpose |
 | --- | --- |
-| `scripts/analyze_resume.py` | The analyser. Python 3.8+, standard library only, no third-party packages. |
-| `reference/skills.json` | 203 recognised skills across technical, soft and language categories, plus the alias table. |
-| `reference/roles.json` | 21 target requirement sets: 12 role archetypes and 9 company internship profiles. |
-| `reference/learning-resources.json` | Free resources, week estimates, demand ranking and a practice task per skill. |
+| `scripts/analyze_resume.py` | Everything. Python 3.8+, standard library only, no third-party packages, no sibling files. |
 
-All four are plain text and can be read or edited directly. To add a role, add an entry to `reference/roles.json`; no code change is needed.
+The script is deliberately self-contained: it is run alone from a temporary file, so it cannot read anything shipped beside it. All three datasets are embedded in it as plain dictionaries near the top:
+
+- `SKILLS` — 186 technical skills plus soft skills, languages, and the alias table that expands `ML`, `OOPS`, `K8s`, `JS` and friends.
+- `ROLES` — 21 target requirement sets.
+- `LEARNING_RESOURCES` — free resources, week estimates, the demand ranking that orders the roadmap, and a practice task per skill.
+
+To add a role or a skill, edit the matching dictionary directly. No other file needs to change.
 
 ## Limitations worth stating up front
 

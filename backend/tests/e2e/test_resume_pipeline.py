@@ -55,11 +55,6 @@ class TestStep1ParseResume:
     def test_no_spurious_single_letter_skills(self, parsed):
         assert "r" not in {s["skill"] for s in parsed["skills"]}
 
-    @pytest.mark.xfail(
-        strict=True,
-        reason="experience blocks parse with empty title/company and dates "
-               "bleeding into adjacent fields (start_date='Corp\n2022')",
-    )
     def test_experience_entries_are_populated(self, parsed):
         assert parsed["experience"], "no experience parsed"
         for job in parsed["experience"]:

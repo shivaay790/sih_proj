@@ -21,6 +21,48 @@ try:
 except LookupError:
     nltk.download('stopwords')
 
+
+# --- Experience-block parsing ------------------------------------------------
+# PyPDF2 renders the Wingdings bullet of the generated resumes as U+007F.
+BULLET_CHARS = "•‣▪●·∙⁃⁌◦*\x7f"
+_BULLET_RE = re.compile(rf"^\s*[{re.escape(BULLET_CHARS)}]+\s*|^\s*[-–—]\s+")
+
+_MONTH = (r"jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|"
+          r"aug(?:ust)?|sep(?:t)?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?")
+_DATE = rf"(?:(?:{_MONTH})\.?[ \t]*[,/'-]?[ \t]*\d{{2,4}}|\d{{1,2}}[/.]\d{{4}}|\d{{4}})"
+_OPEN_END = r"present|current|currently|now|to\s*date|till\s*date|ongoing|date"
+
+# Only [ \t] between the tokens, never \s: \s matches a newline and would
+# splice the previous line's last word onto the year, which is what produced
+# start_date='Corp\n2022'.
+DATE_RANGE_RE = re.compile(
+    rf"(?P<start>{_DATE})[ \t]*(?:[-–—]+|to|through|until|→)"
+    rf"[ \t]*(?P<end>{_DATE}|{_OPEN_END})\b",
+    re.IGNORECASE,
+)
+
+POSITION_SPLIT_RE = re.compile(
+    r"[ \t]+[-–—|·•][ \t]+|[ \t]+\bat\b[ \t]+", re.IGNORECASE
+)
+_GENERIC_HEADER_RE = re.compile(r"[A-Z][A-Z&/ ]{2,34}")
+_TERMINAL_PUNCT = ".!?;:"
+HEADER_MAX_WORDS = 5
+MAX_POSITION_WORDS = 14
+HEADING_QUALIFIERS = {
+    "work", "professional", "relevant", "employment", "history", "career",
+    "summary", "technical", "academic", "additional", "other", "key", "core",
+    "background", "details", "personal", "and", "&", "my", "me", "of",
+}
+
+
+def _strip_bullet(line: str) -> str:
+    return _BULLET_RE.sub("", line, count=1).strip()
+
+
+def _is_bullet(line: str) -> bool:
+    return bool(_BULLET_RE.match(line))
+
+
 class ResumeParser:
     def __init__(self):
         # Load spaCy model for NER
@@ -100,47 +142,113 @@ class ResumeParser:
         return {"text": text.strip()}
 
     def extract_experience(self, text: str) -> List[Dict[str, Any]]:
-        """Extract work experience from resume text"""
-        experiences = []
-        
-        # Split text into sections
+        """Extract work experience from resume text.
+
+        Resumes put the position on one line and the dates on the next, so this
+        walks the experience section line by line instead of running a
+        date-anchored regex over the whole block. Handling one line at a time is
+        what makes it impossible for a date to absorb the previous line's text.
+        """
         sections = self._split_into_sections(text)
         experience_section = self._find_section(sections, 'experience')
-        
         if not experience_section:
-            return experiences
-        
-        # Extract experience entries
-        experience_patterns = [
-            r'(?i)(\w+\s+\d{4})\s*[-–—]\s*(\w+\s+\d{4}|\w+)\s*(.*?)(?=\w+\s+\d{4}|$)',
-            r'(?i)(\d{4})\s*[-–—]\s*(\d{4}|\w+)\s*(.*?)(?=\d{4}|$)',
-        ]
-        
-        for pattern in experience_patterns:
-            matches = re.finditer(pattern, experience_section, re.DOTALL)
-            for match in matches:
-                start_date = match.group(1).strip()
-                end_date = match.group(2).strip()
-                description = match.group(3).strip()
-                
-                # Extract job title and company
-                lines = description.split('\n')
-                job_title = lines[0].strip() if lines else ""
-                company = lines[1].strip() if len(lines) > 1 else ""
-                
-                # Calculate duration
-                duration = self._calculate_duration(start_date, end_date)
-                
-                experiences.append({
-                    'title': job_title,
-                    'company': company,
-                    'start_date': start_date,
-                    'end_date': end_date,
-                    'duration': duration,
-                    'description': description
-                })
-        
+            return []
+
+        lines = [ln.strip() for ln in experience_section.split('\n') if ln.strip()]
+        if lines and self._is_section_header(lines[0]):
+            lines = lines[1:]
+
+        entries: List[Dict[str, Any]] = []
+        descriptions: List[List[str]] = []
+        prev_line = ""
+
+        def _new_entry(title: str = "", company: str = "") -> None:
+            entries.append({
+                'title': title, 'company': company,
+                'start_date': "", 'end_date': "",
+            })
+            descriptions.append([])
+
+        for line in lines:
+            # A bullet always belongs to the entry above it.
+            if _is_bullet(line):
+                if not entries:
+                    _new_entry()
+                descriptions[-1].append(_strip_bullet(line))
+                prev_line = line
+                continue
+
+            match = DATE_RANGE_RE.search(line)
+            if match:
+                head = line[:match.start()].strip(" \t|,·-–—")
+                tail = line[match.end():].strip(" \t|,·-–—")
+                if head and self._looks_like_position(head):
+                    # "Data Analyst, Globex | 2019 - 2021"
+                    _new_entry(*self._split_title_company(head))
+                elif tail and self._looks_like_position(tail):
+                    # "2019 - 2021  Data Analyst, Globex"
+                    _new_entry(*self._split_title_company(tail))
+                elif not entries or entries[-1]['start_date']:
+                    _new_entry()
+                entries[-1]['start_date'] = match.group('start').strip()
+                entries[-1]['end_date'] = match.group('end').strip()
+                prev_line = line
+                continue
+
+            # PyPDF2 hard-wraps long bullets. If the previous line did not end a
+            # sentence, or this one starts lower-case, it is the rest of that bullet.
+            wrapped = bool(prev_line) and prev_line.rstrip()[-1:] not in _TERMINAL_PUNCT
+            if (entries and descriptions[-1]
+                    and (wrapped or line[:1].islower())
+                    and not POSITION_SPLIT_RE.search(line)):
+                descriptions[-1][-1] = (descriptions[-1][-1] + " " + line).strip()
+                prev_line = line
+                continue
+
+            if self._looks_like_position(line):
+                _new_entry(*self._split_title_company(line))
+            prev_line = line
+
+        experiences: List[Dict[str, Any]] = []
+        seen = set()
+        for entry, desc in zip(entries, descriptions):
+            # Drop prose that merely sat in the section with neither an employer
+            # nor a date range.
+            if not entry['start_date'] and not entry['company']:
+                continue
+            key = (entry['title'].lower(), entry['company'].lower(),
+                   entry['start_date'].lower(), entry['end_date'].lower())
+            if key in seen:
+                continue
+            seen.add(key)
+            experiences.append({
+                'title': entry['title'],
+                'company': entry['company'],
+                'start_date': entry['start_date'],
+                'end_date': entry['end_date'],
+                'duration': self._calculate_duration(
+                    entry['start_date'], entry['end_date']),
+                'description': "\n".join(desc).strip(),
+            })
         return experiences
+
+    def _split_title_company(self, line: str) -> tuple:
+        """Split "Software Developer - Tech Corp" into its two halves."""
+        parts = POSITION_SPLIT_RE.split(line, maxsplit=1)
+        if len(parts) == 2:
+            return (parts[0].strip(" ,–—-"),
+                    parts[1].strip(" ,–—-"))
+        parts = line.split(",", 1)
+        if len(parts) == 2 and parts[1].strip():
+            return parts[0].strip(), parts[1].strip(" ,.")
+        return line.strip(), ""
+
+    def _looks_like_position(self, line: str) -> bool:
+        """True for a plausible "title - company" line, false for prose."""
+        words = line.split()
+        if len(words) < 2 or len(words) > MAX_POSITION_WORDS:
+            return False
+        return any(char.isalpha() for char in line)
 
     def extract_education(self, text: str) -> List[Dict[str, Any]]:
         """Extract education information from resume text"""
@@ -226,41 +334,81 @@ class ResumeParser:
         
         return round(total_months / 12, 1)
 
+    def _is_section_header(self, line: str) -> bool:
+        """Is this line a section heading, rather than a line that merely
+        mentions a section keyword ("... improved user experience")?"""
+        probe = line.strip().rstrip(":").strip()
+        if not probe or _is_bullet(line):
+            return False
+        if len(probe.split()) > HEADER_MAX_WORDS:
+            return False
+        if probe[-1] in _TERMINAL_PUNCT or DATE_RANGE_RE.search(probe):
+            return False
+        if not any(char.isalpha() for char in probe):
+            return False
+
+        looks_like_heading = probe.isupper() or line.strip().endswith(":")
+        for pattern in self.section_patterns.values():
+            match = re.search(pattern, probe)
+            if not match:
+                continue
+            if looks_like_heading:
+                return True
+            # Mixed case: every word the keyword does not cover has to be a
+            # heading qualifier ("Work Experience"), so a job title that merely
+            # contains a keyword ("Technical Skills Trainer") is not a header.
+            remainder = (probe[:match.start()] + " " + probe[match.end():]).split()
+            if probe.istitle() and all(
+                word.lower().strip(".,&") in HEADING_QUALIFIERS
+                for word in remainder
+            ):
+                return True
+
+        # An unlisted all-caps heading such as ACHIEVEMENTS still ends a section.
+        return bool(_GENERIC_HEADER_RE.fullmatch(probe))
+
     def _split_into_sections(self, text: str) -> List[str]:
         """Split resume text into sections"""
-        sections = []
+        sections: List[str] = []
         current_section = ""
-        
-        lines = text.split('\n')
-        for line in lines:
-            line = line.strip()
+
+        for raw_line in text.split('\n'):
+            line = raw_line.strip()
             if not line:
                 continue
-                
-            # Check if line is a section header
-            is_header = any(re.search(pattern, line) for pattern in self.section_patterns.values())
-            
-            if is_header and current_section:
+            if self._is_section_header(line) and current_section:
                 sections.append(current_section.strip())
                 current_section = line + "\n"
             else:
                 current_section += line + "\n"
-        
+
         if current_section:
             sections.append(current_section.strip())
-        
+
         return sections
 
     def _find_section(self, sections: List[str], section_type: str) -> str:
-        """Find specific section in resume"""
+        """Find a specific section by matching its HEADER line.
+
+        Matching the body is what made the 'experience' lookup return the
+        professional summary of any resume whose summary mentions experience.
+        """
         pattern = self.section_patterns.get(section_type)
         if not pattern:
             return ""
-        
+
         for section in sections:
-            if re.search(pattern, section, re.IGNORECASE):
+            first_line = section.split('\n', 1)[0]
+            if (self._is_section_header(first_line)
+                    and re.search(pattern, first_line, re.IGNORECASE)):
                 return section
-        
+
+        # No headings anywhere (plain-text resume): fall back to a body search.
+        if not any(self._is_section_header(s.split('\n', 1)[0]) for s in sections):
+            for section in sections:
+                if re.search(pattern, section, re.IGNORECASE):
+                    return section
+
         return ""
 
     def _calculate_duration(self, start_date: str, end_date: str) -> str:

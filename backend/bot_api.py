@@ -3,6 +3,10 @@
 FastAPI endpoints for the conversational bot system
 """
 
+# Must stay first: bot_service and rag_system print emoji while they load, so
+# the standard streams need to carry non-ASCII before those imports run.
+import console_encoding  # noqa: E402,F401
+
 from fastapi import FastAPI, HTTPException, Depends, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse

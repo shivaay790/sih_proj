@@ -8,6 +8,12 @@ All data is loaded from database files and environment configuration.
 Nothing is hardcoded.
 """
 
+# Must stay first: this module builds ResumeParser() and SkillExtractor() at
+# module scope and their __init__ prints emoji, so the standard streams have
+# to be able to carry non-ASCII before any of those imports run. Do not let an
+# import sorter move this.
+import console_encoding  # noqa: E402,F401
+
 from fastapi import FastAPI, HTTPException, File, UploadFile, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, FileResponse
@@ -18,22 +24,9 @@ import os
 import json
 import logging
 import re
-import sys
 from pathlib import Path
 import uvicorn
 from dotenv import load_dotenv
-
-# This module (and the services it imports) log emoji at import time. Windows
-# consoles default to cp1252, which cannot encode them, and the resulting
-# UnicodeEncodeError aborts the import before the app object is built -- which
-# is why the .bat launchers never managed to start the server. Force UTF-8 on
-# the standard streams before anything writes to them.
-for _stream in (sys.stdout, sys.stderr):
-    if hasattr(_stream, "reconfigure"):
-        try:
-            _stream.reconfigure(encoding="utf-8", errors="replace")
-        except (AttributeError, OSError, ValueError):
-            pass
 
 # Load environment variables from .env file
 load_dotenv(override=True)

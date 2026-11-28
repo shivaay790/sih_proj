@@ -3,6 +3,9 @@
 Simple startup script for bot system
 """
 
+# Must stay first: uvicorn imports bot_api by name, which prints emoji on load.
+import console_encoding  # noqa: E402,F401
+
 import uvicorn
 import sys
 import os

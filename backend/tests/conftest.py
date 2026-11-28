@@ -1,19 +1,17 @@
 """Shared pytest fixtures for the InternSathi backend.
 
-Importing the backend prints emoji to stdout at module level. On Windows the
-default console codec is cp1252, which raises UnicodeEncodeError and makes the
-modules unimportable, so stdout/stderr are forced to UTF-8 before any backend
-import happens. See tests/regression/test_encoding_safety.py.
+Importing the backend prints emoji at module level. Under pytest, stdout is
+captured rather than attached to a console, so it falls back to the locale
+codec (cp1252 on a default Windows install) and those prints raise
+UnicodeEncodeError, making the modules unimportable. backend/console_encoding
+fixes the streams and is imported here before anything else.
+See tests/regression/test_encoding_safety.py.
 """
 import sys
 from pathlib import Path
 
-for _stream in (sys.stdout, sys.stderr):
-    if hasattr(_stream, "reconfigure"):
-        try:
-            _stream.reconfigure(encoding="utf-8", errors="replace")
-        except Exception:
-            pass
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import console_encoding  # noqa: E402,F401  # must precede any backend import
 
 import pytest
 

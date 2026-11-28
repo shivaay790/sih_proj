@@ -1,6 +1,12 @@
 @echo off
 setlocal enabledelayedexpansion
 
+REM Safety net only. The real fix is backend/console_encoding.py, imported
+REM first by every entrypoint. This covers an entrypoint added later that
+REM forgets that import. PYTHONUTF8 is preferred over PYTHONIOENCODING
+REM because full UTF-8 mode also fixes the default encoding of open().
+set "PYTHONUTF8=1"
+
 echo ===================================================
 echo   InternSathi - All-in-One Launcher & Setup
 echo ===================================================

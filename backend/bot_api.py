@@ -11,19 +11,29 @@ from typing import List, Dict, Any, Optional
 import logging
 import json
 
+import os
+from dotenv import load_dotenv
+
+# Load environment variables
+load_dotenv(override=True)
+
 from bot_models import (
     BotResponse, ConversationMessage, DisputeTicket, CandidateProfile,
     VoiceRequest, VoiceResponse, RecommendationRequest
 )
 from bot_service import bot_service
 from dispute_manager import dispute_manager
+from rag_system import rag_system
 
-app = FastAPI(title="Conversational & Dispute Bot API", version="1.0.0")
+app = FastAPI(title="Conversational & Dispute Bot API", version="2.0.0")
 
-# Add CORS middleware
+# CORS middleware configuration from environment
+cors_origins_env = os.environ.get("CORS_ORIGINS", "http://localhost:3000,http://localhost:5173")
+allow_origins = [orig.strip() for orig in cors_origins_env.split(",") if orig.strip()]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000", "http://localhost:5173"],
+    allow_origins=allow_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -294,28 +304,44 @@ async def health_check():
     """Detailed health check"""
     return {
         "status": "healthy",
-        "rag_system": "loaded" if bot_service.rag_system.model else "fallback",
+        "rag_system": "loaded" if rag_system.model else "fallback",
         "conversations": len(bot_service.conversations),
         "dispute_tickets": len(bot_service.dispute_tickets),
         "candidate_profiles": len(bot_service.candidate_profiles)
     }
 
 # Error handlers
+def _exception_detail(exc: Exception) -> str:
+    """Readable detail for any exception.
+
+    The 500 handler also receives exceptions that are not HTTPException and
+    therefore carry no .detail attribute. Reading it unconditionally raised a
+    second error inside the handler, which replaced the real cause with a
+    confusing "'AttributeError' object has no attribute 'detail'".
+    """
+    detail = getattr(exc, "detail", None)
+    if detail:
+        return str(detail)
+    return f"{type(exc).__name__}: {exc}" if str(exc) else type(exc).__name__
+
+
 @app.exception_handler(404)
 async def not_found_handler(request: Request, exc: HTTPException):
     return JSONResponse(
         status_code=404,
-        content={"error": "Not found", "detail": str(exc.detail)}
+        content={"error": "Not found", "detail": _exception_detail(exc)}
     )
 
 @app.exception_handler(500)
-async def internal_error_handler(request: Request, exc: HTTPException):
+async def internal_error_handler(request: Request, exc: Exception):
+    logging.exception("Unhandled error on %s", getattr(request, "url", "?"))
     return JSONResponse(
         status_code=500,
-        content={"error": "Internal server error", "detail": str(exc.detail)}
+        content={"error": "Internal server error", "detail": _exception_detail(exc)}
     )
 
 if __name__ == "__main__":
     import uvicorn
     logging.basicConfig(level=logging.INFO)
-    uvicorn.run(app, host="0.0.0.0", port=8001)
+    port = int(os.environ.get("BOT_API_PORT", 8001))
+    uvicorn.run(app, host="0.0.0.0", port=port)

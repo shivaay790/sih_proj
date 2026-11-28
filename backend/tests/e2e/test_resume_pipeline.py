@@ -48,19 +48,10 @@ class TestStep1ParseResume:
     def test_summary_counts_match_the_skill_list(self, parsed):
         assert parsed["summary"]["total_skills"] == len(parsed["skills"])
 
-    @pytest.mark.xfail(
-        strict=True,
-        reason="_extract_phone_from_text drops the subscriber digits, so the "
-               "parsed profile carries a country code only ('+91-')",
-    )
     def test_phone_number_survives_parsing(self, parsed):
         digits = "".join(c for c in parsed["phone"] if c.isdigit())
         assert len(digits) >= 10, f"phone came back as {parsed['phone']!r}"
 
-    @pytest.mark.xfail(
-        strict=True,
-        reason="single-letter substring matching reports 'r' as a skill",
-    )
     def test_no_spurious_single_letter_skills(self, parsed):
         assert "r" not in {s["skill"] for s in parsed["skills"]}
 

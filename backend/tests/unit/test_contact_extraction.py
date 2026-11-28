@@ -41,11 +41,9 @@ class TestNameExtraction:
         """Lines of 3 characters or fewer fall through the length guard."""
         assert _extract_name_from_text(f"{banner}\nJane Smith\nEngineer") == "Jane Smith"
 
-    @pytest.mark.xfail(
-        strict=True,
-        reason="a banner line longer than 3 characters is returned as the name",
+    @pytest.mark.parametrize(
+        "banner", ["RESUME", "Curriculum Vitae", "PROFILE", "Personal Details", "BIODATA"]
     )
-    @pytest.mark.parametrize("banner", ["RESUME", "Curriculum Vitae", "PROFILE"])
     def test_ignores_document_banner_lines(self, banner):
         assert _extract_name_from_text(f"{banner}\nJane Smith\nEngineer") == "Jane Smith"
 
@@ -54,20 +52,22 @@ class TestPhoneExtraction:
     def test_returns_empty_string_when_absent(self):
         assert _extract_phone_from_text("no digits at all") == ""
 
-    @pytest.mark.xfail(
-        strict=True,
-        reason="re.findall with a single optional group returns only that group, "
-               "so the subscriber digits are dropped entirely",
-    )
     @pytest.mark.parametrize(
         "text,expected_digits",
         [
             ("Contact: +91 9876543210", "9876543210"),
             ("Call 555-123-4567", "5551234567"),
             ("Tel (020) 7946 0958", "02079460958"),
+            ("Phone: +91-98765-43210", "9876543210"),
         ],
     )
     def test_extracts_the_full_number(self, text, expected_digits):
         got = _extract_phone_from_text(text)
         digits = "".join(c for c in got if c.isdigit())
         assert expected_digits in digits
+
+    @pytest.mark.parametrize(
+        "text", ["Worked there 2022 - 2024", "Scored 95.5 percent in 2021"]
+    )
+    def test_year_ranges_are_not_mistaken_for_phone_numbers(self, text):
+        assert _extract_phone_from_text(text) == ""

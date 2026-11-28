@@ -51,13 +51,12 @@ def test_logging_only_module_survives_cp1252():
     assert result.returncode == 0, result.stderr[-800:]
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="api_main writes emoji to stdout at import time; cp1252 cannot encode "
-           "them, so the module fails to import on a default Windows console and "
-           "the .bat launchers never start the server",
-)
 def test_api_main_imports_under_cp1252():
+    """api_main must import on a default Windows console.
+
+    It reconfigures stdout/stderr to UTF-8 before anything logs, so the emoji
+    in its import-time messages no longer abort the import.
+    """
     result = _import_under("api_main", "cp1252")
     assert result.returncode == 0, (
         "UnicodeEncodeError on import:\n" + result.stderr[-800:]

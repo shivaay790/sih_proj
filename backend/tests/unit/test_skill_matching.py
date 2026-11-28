@@ -51,17 +51,28 @@ class TestSkillsMatch:
     def test_unrelated_skills_do_not_match(self):
         assert _skills_match("Python", "Django") is False
 
-    @pytest.mark.xfail(
-        strict=True,
-        reason="substring matching: 'java' in 'javascript' -> wrong match. "
-               "Fixed by token-aware comparison.",
-    )
     @pytest.mark.parametrize(
         "a,b",
         [("Java", "JavaScript"), ("R", "React"), ("C", "C++"), ("Go", "MongoDB")],
     )
     def test_substring_skills_must_not_match(self, a, b):
+        """One single-word skill is never a substring match for another."""
         assert _skills_match(a, b) is False
+
+    @pytest.mark.parametrize(
+        "a,b",
+        [
+            ("machine learning", "machine learning engineer"),
+            ("deep learning", "advanced deep learning"),
+            ("ML", "machine learning engineer"),
+        ],
+    )
+    def test_multiword_skills_still_match_as_phrases(self, a, b):
+        """Phrase containment stays available for multi-word skills."""
+        assert _skills_match(a, b) is True
+
+    def test_multiword_skills_need_a_contiguous_phrase(self):
+        assert _skills_match("machine learning", "learning machine") is False
 
 
 class TestDynamicSkillGapAnalysis:

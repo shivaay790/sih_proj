@@ -67,10 +67,17 @@ class TestPrecision:
     def test_empty_text_yields_no_skills(self, extractor):
         assert extractor.extract_skills("") == []
 
-    @pytest.mark.xfail(
-        strict=True,
-        reason="single-letter skills are matched as substrings of other words, "
-               "so 'r' is reported from text that never mentions R",
-    )
     def test_does_not_invent_single_letter_skills(self, extracted):
+        """'r' must not be reported from text that never mentions R."""
         assert "r" not in {e["skill"] for e in extracted}
+
+    @pytest.mark.parametrize("absent", ["deep learning", "microservices", "react native"])
+    def test_does_not_invent_skills_absent_from_the_text(self, extracted, absent):
+        """A skill is only reported when its full phrase appears."""
+        assert absent not in {e["skill"] for e in extracted}
+
+    def test_does_not_report_sql_from_postgresql(self, extracted):
+        """'sql' inside 'postgresql' is a substring, not a separate mention."""
+        skills = {e["skill"] for e in extracted}
+        assert "postgresql" in skills
+        assert "sql" not in skills

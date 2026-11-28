@@ -174,26 +174,40 @@ class SkillExtractor:
         
         return skills[:50]  # Return top 50 skills
 
+    @staticmethod
+    def _mentions(text_lower: str, term: str) -> bool:
+        """Whole-word test for a skill term.
+
+        A plain ``term in text`` check matched single-letter skills inside
+        unrelated words, so 'r' was reported from any resume containing the
+        letter and 'sql' from the word 'postgresql'. Word boundaries are
+        applied with lookarounds rather than \\b because \\b does not behave
+        as wanted next to the punctuation in names like 'c++' and 'c#'.
+        """
+        if not term:
+            return False
+        prefix = r"(?<!\w)" if term[0].isalnum() else ""
+        suffix = r"(?!\w)" if term[-1].isalnum() else ""
+        return re.search(prefix + re.escape(term) + suffix, text_lower) is not None
+
     def _extract_direct_skills(self, text: str, skill_list: List[str]) -> set:
         """Extract skills using direct keyword matching"""
         found_skills = set()
         text_lower = text.lower()
-        
+
         for skill in skill_list:
-            skill_lower = skill.lower()
-            
             # Exact match
-            if skill_lower in text_lower:
+            if self._mentions(text_lower, skill.lower()):
                 found_skills.add(skill)
                 continue
-            
+
             # Fuzzy matching for variations
             variations = self._get_skill_variations(skill)
             for variation in variations:
-                if variation.lower() in text_lower:
+                if self._mentions(text_lower, variation.lower()):
                     found_skills.add(skill)
                     break
-        
+
         return found_skills
 
     def _extract_context_skills(self, text: str) -> set:
@@ -212,19 +226,23 @@ class SkillExtractor:
         
         for sent in doc.sents:
             sent_text = sent.text.lower()
-            
+
             # Check if sentence contains skill context
-            if any(context in sent_text for context in skill_contexts):
-                # Extract potential skills from the sentence
-                for token in sent:
-                    if token.pos_ in ['NOUN', 'PROPN'] and len(token.text) > 2:
-                        potential_skill = token.text.lower()
-                        
-                        # Check if it's a known skill
-                        for skill in self.skill_database['technical_skills']:
-                            if potential_skill in skill.lower() or skill.lower() in potential_skill:
-                                found_skills.add(skill)
-        
+            if not any(context in sent_text for context in skill_contexts):
+                continue
+
+            # Match each known skill against the whole sentence as a complete
+            # phrase. The previous version compared single tokens against
+            # skill names in BOTH directions, which produced two classes of
+            # false positive: a short skill contained in a longer word ('r'
+            # from 'docker', 'sql' from 'postgresql'), and any longer skill
+            # merely containing the token ('react' pulled in 'react native',
+            # 'learning' pulled in 'deep learning', 'service' pulled in
+            # 'microservices') even when the rest of the phrase was absent.
+            for skill in self.skill_database['technical_skills']:
+                if self._mentions(sent_text, skill.lower()):
+                    found_skills.add(skill)
+
         return found_skills
 
     def _extract_pattern_skills(self, text: str) -> set:
@@ -247,13 +265,17 @@ class SkillExtractor:
                 # Split by common delimiters
                 skills = re.split(r'[,;|&]', skill_text)
                 for skill in skills:
-                    skill = skill.strip()
+                    skill = skill.strip().lower()
                     if len(skill) > 2:
-                        # Check if it's a known skill
+                        # Check if it's a known skill. The phrase must contain
+                        # the known skill as whole words: the previous
+                        # bidirectional substring test let any short skill match
+                        # a phrase that merely contained its letters, so 'r' was
+                        # reported from phrases like 'proficient in Python'.
                         for known_skill in self.skill_database['technical_skills']:
-                            if skill.lower() in known_skill.lower() or known_skill.lower() in skill.lower():
+                            if self._mentions(skill, known_skill.lower()):
                                 found_skills.add(known_skill)
-        
+
         return found_skills
 
     def _analyze_skill(self, text: str, skill: str) -> Dict[str, Any]:

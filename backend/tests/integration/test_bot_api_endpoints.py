@@ -5,12 +5,6 @@ pytestmark = [pytest.mark.integration, pytest.mark.slow]
 
 
 class TestHealthRoute:
-    @pytest.mark.xfail(
-        strict=True,
-        reason="/health reads bot_service.rag_system, but BotService never stores "
-               "that attribute (rag_system is a module-level singleton), so the "
-               "route raises AttributeError and returns 500",
-    )
     def test_health_reports_subsystem_state(self, bot_client):
         r = bot_client.get("/health")
         assert r.status_code == 200

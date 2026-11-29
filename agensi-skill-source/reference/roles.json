@@ -3,88 +3,237 @@
   "roles": {
     "backend engineer": {
       "label": "Backend Engineer",
-      "requirements": ["Python", "SQL", "REST APIs", "Docker", "Git", "Data Structures", "Algorithms", "Linux"]
+      "requirements": [
+        "Python",
+        "SQL",
+        "REST APIs",
+        "Docker",
+        "Git",
+        "Data Structures",
+        "Algorithms",
+        "Linux"
+      ]
     },
     "frontend engineer": {
       "label": "Frontend Engineer",
-      "requirements": ["JavaScript", "React", "HTML", "CSS", "Git", "TypeScript", "Testing"]
+      "requirements": [
+        "JavaScript",
+        "React",
+        "HTML",
+        "CSS",
+        "Git",
+        "TypeScript",
+        "Testing"
+      ]
     },
     "full stack engineer": {
       "label": "Full Stack Engineer",
-      "requirements": ["JavaScript", "React", "Node.js", "SQL", "REST APIs", "Git", "Docker", "HTML", "CSS"]
+      "requirements": [
+        "JavaScript",
+        "React",
+        "Node.js",
+        "SQL",
+        "REST APIs",
+        "Git",
+        "Docker",
+        "HTML",
+        "CSS"
+      ]
     },
     "data analyst": {
       "label": "Data Analyst",
-      "requirements": ["SQL", "Python", "Pandas", "Data Analytics", "Statistics", "Excel", "Data Visualization"]
+      "requirements": [
+        "SQL",
+        "Python",
+        "Pandas",
+        "Data Analytics",
+        "Statistics",
+        "Excel",
+        "Data Visualization"
+      ]
     },
     "data scientist": {
       "label": "Data Scientist",
-      "requirements": ["Python", "Pandas", "NumPy", "Scikit-learn", "Statistics", "Machine Learning", "SQL", "Data Visualization"]
+      "requirements": [
+        "Python",
+        "Pandas",
+        "NumPy",
+        "Scikit-learn",
+        "Statistics",
+        "Machine Learning",
+        "SQL",
+        "Data Visualization"
+      ]
     },
     "machine learning engineer": {
       "label": "Machine Learning Engineer",
-      "requirements": ["Python", "PyTorch", "TensorFlow", "Machine Learning", "Deep Learning", "Docker", "SQL", "Git"]
+      "requirements": [
+        "Python",
+        "PyTorch",
+        "TensorFlow",
+        "Machine Learning",
+        "Deep Learning",
+        "Docker",
+        "SQL",
+        "Git"
+      ]
     },
     "devops engineer": {
       "label": "DevOps Engineer",
-      "requirements": ["Linux", "Docker", "Kubernetes", "CI/CD", "AWS", "Terraform", "Bash", "Git"]
+      "requirements": [
+        "Linux",
+        "Docker",
+        "Kubernetes",
+        "CI/CD",
+        "AWS",
+        "Terraform",
+        "Bash",
+        "Git"
+      ]
     },
     "mobile engineer": {
       "label": "Mobile Engineer",
-      "requirements": ["Kotlin", "Swift", "React Native", "REST APIs", "Git", "Testing"]
+      "requirements": [
+        "Kotlin",
+        "Swift",
+        "React Native",
+        "REST APIs",
+        "Git",
+        "Testing"
+      ]
     },
     "qa engineer": {
       "label": "QA / Test Engineer",
-      "requirements": ["Testing", "Selenium", "Python", "CI/CD", "Git", "SQL"]
+      "requirements": [
+        "Testing",
+        "Selenium",
+        "Python",
+        "CI/CD",
+        "Git",
+        "SQL"
+      ]
     },
     "cloud engineer": {
       "label": "Cloud Engineer",
-      "requirements": ["AWS", "Azure", "Cloud Computing", "Docker", "Kubernetes", "Linux", "Terraform"]
+      "requirements": [
+        "AWS",
+        "Azure",
+        "Cloud Computing",
+        "Docker",
+        "Kubernetes",
+        "Linux",
+        "Terraform"
+      ]
     },
     "cybersecurity analyst": {
       "label": "Cybersecurity Analyst",
-      "requirements": ["Linux", "Networking", "Python", "Cybersecurity", "Cryptography", "Bash"]
+      "requirements": [
+        "Linux",
+        "Networking",
+        "Python",
+        "Cybersecurity",
+        "Cryptography",
+        "Bash"
+      ]
     },
     "embedded engineer": {
       "label": "Embedded Systems Engineer",
-      "requirements": ["C", "C++", "Microcontrollers", "RTOS", "Networking", "Git"]
+      "requirements": [
+        "C",
+        "C++",
+        "Microcontrollers",
+        "RTOS",
+        "Networking",
+        "Git"
+      ]
     },
-
     "asian paints": {
       "label": "Asian Paints internship (Manufacturing)",
-      "requirements": ["Java", "Python", "Data Analytics", "Deep Learning", "OOPS"]
+      "requirements": [
+        "Java",
+        "Python",
+        "Data Analytics",
+        "Deep Learning",
+        "OOPS"
+      ]
     },
     "dell technologies": {
       "label": "Dell Technologies internship (Technology)",
-      "requirements": ["Python", "Machine Learning", "Cloud Computing", "Deep Learning", "OOPS"]
+      "requirements": [
+        "Python",
+        "Machine Learning",
+        "Cloud Computing",
+        "Deep Learning",
+        "OOPS"
+      ]
     },
     "gail": {
       "label": "GAIL (India) Limited internship (Energy)",
-      "requirements": ["Python", "Data Analytics", "Industrial IoT", "Deep Learning", "OOPS"]
+      "requirements": [
+        "Python",
+        "Data Analytics",
+        "Industrial IoT",
+        "Deep Learning",
+        "OOPS"
+      ]
     },
     "hdfc bank": {
       "label": "HDFC Bank internship (Banking)",
-      "requirements": ["Java", "Spring Boot", "Microservices", "Deep Learning", "OOPS"]
+      "requirements": [
+        "Java",
+        "Spring Boot",
+        "Microservices",
+        "Deep Learning",
+        "OOPS"
+      ]
     },
     "nokia": {
       "label": "Nokia internship (Telecommunications)",
-      "requirements": ["C++", "Network Programming", "5G Technology", "Deep Learning", "OOPS"]
+      "requirements": [
+        "C++",
+        "Network Programming",
+        "5G Technology",
+        "Deep Learning",
+        "OOPS"
+      ]
     },
     "wipro": {
       "label": "Wipro internship (IT Services)",
-      "requirements": ["Java", "Python", "Cloud Computing", "Deep Learning", "OOPS"]
+      "requirements": [
+        "Java",
+        "Python",
+        "Cloud Computing",
+        "Deep Learning",
+        "OOPS"
+      ]
     },
     "google india": {
       "label": "Google India internship (Technology)",
-      "requirements": ["Python", "Machine Learning", "TensorFlow", "Deep Learning", "OOPS"]
+      "requirements": [
+        "Python",
+        "Machine Learning",
+        "TensorFlow",
+        "Deep Learning",
+        "OOPS"
+      ]
     },
     "microsoft india": {
       "label": "Microsoft India internship (Technology)",
-      "requirements": ["C#", "Azure", "Machine Learning", "Deep Learning", "OOPS"]
+      "requirements": [
+        "C#",
+        "Azure",
+        "Machine Learning",
+        "Deep Learning",
+        "OOPS"
+      ]
     },
     "shirke construction": {
       "label": "Shirke Construction internship (Construction)",
-      "requirements": ["AutoCAD", "Project Management", "Construction Management", "OOPS"]
+      "requirements": [
+        "AutoCAD",
+        "Project Management",
+        "Construction Management"
+      ]
     }
   }
 }

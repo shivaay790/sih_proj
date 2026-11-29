@@ -139,6 +139,7 @@ SKILLS = {
         "machine learning",
         "mariadb",
         "matlab",
+        "matplotlib",
         "meteor",
         "microcontrollers",
         "microservices",
@@ -169,6 +170,7 @@ SKILLS = {
         "php",
         "play",
         "postgresql",
+        "power bi",
         "powershell",
         "prometheus",
         "puppet",
@@ -208,6 +210,7 @@ SKILLS = {
         "svelte",
         "swift",
         "symfony",
+        "tableau",
         "tdd",
         "tensorflow",
         "terraform",
@@ -271,18 +274,23 @@ SKILLS = {
         "ai": "artificial intelligence",
         "algo": "algorithms",
         "be": "backend",
+        "c sharp": "c#",
         "cv": "computer vision",
         "db": "database",
         "dl": "deep learning",
         "ds": "data structures",
         "fe": "frontend",
+        "golang": "go",
         "js": "javascript",
         "k8s": "kubernetes",
         "ml": "machine learning",
         "nlp": "natural language processing",
+        "node": "node.js",
         "oop": "object oriented programming",
         "oops": "object oriented programming",
+        "postgres": "postgresql",
         "py": "python",
+        "sklearn": "scikit-learn",
         "ts": "typescript"
     }
 }
@@ -520,8 +528,7 @@ ROLES = {
             "requirements": [
                 "AutoCAD",
                 "Project Management",
-                "Construction Management",
-                "OOPS"
+                "Construction Management"
             ]
         }
     }
@@ -1286,18 +1293,30 @@ def load_json(name: str) -> dict:
 # matching primitives
 # --------------------------------------------------------------------------
 
-def mentions(text_lower: str, term: str) -> bool:
-    """Whole-word test for a skill term inside text.
+def boundary_pattern(term: str) -> str:
+    """Whole-word regex for a skill term.
 
-    Lookarounds are used rather than \\b so that terms ending in punctuation,
-    such as 'c++' and 'c#', still match. A plain substring test would report
-    'r' from 'docker' and 'sql' from 'postgresql'.
+    Lookarounds rather than \\b, so terms ending in punctuation such as 'c++'
+    and 'c#' still match. A plain substring test would report 'r' from
+    'docker' and 'sql' from 'postgresql'.
     """
-    if not term:
-        return False
     prefix = r"(?<!\w)" if term[0].isalnum() else ""
     suffix = r"(?!\w)" if term[-1].isalnum() else ""
-    return re.search(prefix + re.escape(term) + suffix, text_lower) is not None
+    return prefix + re.escape(term) + suffix
+
+
+def mentions(text_lower: str, term: str) -> bool:
+    """True when the term appears as a whole word."""
+    if not term:
+        return False
+    return re.search(boundary_pattern(term), text_lower) is not None
+
+
+def count_mentions(text_lower: str, term: str) -> int:
+    """Whole-word occurrence count, consistent with mentions()."""
+    if not term:
+        return 0
+    return len(re.findall(boundary_pattern(term), text_lower))
 
 
 def normalise(skill: str, aliases: dict) -> str:
@@ -1334,37 +1353,155 @@ def skills_match(a: str, b: str, aliases: dict) -> bool:
 # --------------------------------------------------------------------------
 
 PROFICIENCY_CUES = {
-    "expert": ("expert", "expertise", "architected", "led development", "mastery"),
-    "advanced": ("advanced", "extensive", "designed", "optimised", "optimized", "scaled"),
-    "intermediate": ("proficient", "experienced", "built", "developed", "implemented"),
+    "expert": ("expert", "expertise", "architected", "led development", "mastery", "principal"),
+    "advanced": ("advanced", "extensive", "designed", "optimised", "optimized", "scaled", "owned"),
+    "intermediate": ("proficient", "experienced", "built", "developed", "implemented",
+                     "shipped", "maintained", "deployed"),
+    "beginner": ("familiar", "basic", "exposure", "introductory", "coursework",
+                 "tutorial", "briefly"),
 }
 
+# "listed" means the resume names the skill but offers no evidence for it,
+# which is the honest reading of a bare comma-separated skills line.
+LEVEL_ORDER = ["listed", "beginner", "intermediate", "advanced", "expert"]
 
-def infer_proficiency(text_lower: str, skill: str) -> str:
-    """Grade a skill from the words used near each mention."""
-    best = "beginner"
-    order = ["beginner", "intermediate", "advanced", "expert"]
-    for match in re.finditer(re.escape(skill), text_lower):
-        window = text_lower[max(0, match.start() - 120): match.end() + 120]
-        for level, cues in PROFICIENCY_CUES.items():
-            if any(cue in window for cue in cues) and order.index(level) > order.index(best):
-                best = level
+# Phrases that turn a mention into an intention rather than a claim.
+ASPIRATION_CUES = (
+    "want to learn", "wants to learn", "plan to learn", "planning to learn",
+    "plan to study", "planning to study", "currently learning", "currently studying",
+    "learning", "studying", "interested in", "would like to learn", "hope to learn",
+    "aiming to learn", "next on my list", "to learn",
+)
+
+
+def mention_lines(text: str, skill: str):
+    """Yield each line that mentions the skill as a whole word."""
+    for line in text.split("\n"):
+        if mentions(line.lower(), skill):
+            yield line.strip()
+
+
+def is_skill_list_line(line: str) -> bool:
+    """True for a bare 'Python, Git, React, Docker' line.
+
+    Such a line is a claim, not evidence, so it must not raise a proficiency
+    grade. Requires three or more short comma-separated items.
+    """
+    body = line.split(":", 1)[-1]
+    if body.count(",") < 2:
+        return False
+    parts = [p.strip() for p in body.split(",") if p.strip()]
+    return bool(parts) and all(len(p.split()) <= 3 for p in parts)
+
+
+_CLAUSE_BOUNDARY = re.compile(r"[.;!?•|]")
+
+
+def is_aspirational(line_lower: str, skill: str) -> bool:
+    """'I want to learn Kubernetes' is not a skill the candidate has.
+
+    Only the current sentence counts as context. A fixed-width lookback
+    reached back across the full stop in "I plan to study Docker next year.
+    I use Python daily." and wrongly discarded Python.
+    """
+    for match in re.finditer(boundary_pattern(skill), line_lower):
+        head = line_lower[:match.start()]
+        starts = [m.end() for m in _CLAUSE_BOUNDARY.finditer(head)]
+        clause = head[starts[-1]:] if starts else head
+        if any(cue in clause for cue in ASPIRATION_CUES):
+            return True
+    return False
+
+
+def has_evidence(text: str, term: str) -> bool:
+    """True when the term is mentioned at least once as something already held.
+
+    Needed wherever a requirement is matched against raw resume prose. Without
+    it, "plan to study Docker next" satisfied a Docker requirement even though
+    extract_skills had correctly refused to report Docker as a skill.
+    """
+    for line in mention_lines(text, term):
+        if not is_aspirational(line.lower(), term):
+            return True
+    return False
+
+
+def infer_proficiency(text: str, skill: str) -> str:
+    """Grade a skill from the words used on the SAME line as each mention.
+
+    An earlier version scanned a 120-character window, which spans line
+    breaks. One strong word such as 'Architected' then leaked onto every
+    entry of a neighbouring skills list and graded all of them expert, so the
+    signal carried no information. Restricting evidence to the line the skill
+    actually appears on is what makes the grade mean anything.
+    """
+    best = "listed"
+    for line in mention_lines(text, skill):
+        if is_skill_list_line(line):
+            continue
+        lowered = line.lower()
+        level = "beginner"
+        for candidate, cues in PROFICIENCY_CUES.items():
+            if any(cue in lowered for cue in cues) and \
+                    LEVEL_ORDER.index(candidate) > LEVEL_ORDER.index(level):
+                level = candidate
+        if LEVEL_ORDER.index(level) > LEVEL_ORDER.index(best):
+            best = level
     return best
 
 
+def alias_index(aliases: dict) -> dict:
+    """Map each canonical skill to the shorthands that expand to it.
+
+    Aliases were only consulted when comparing two skill names, so a resume
+    written as "python/django/postgres dev" produced no PostgreSQL and
+    therefore no SQL. Detection has to look for the shorthand too.
+    """
+    index = {}
+    for short, full in aliases.items():
+        index.setdefault(full, []).append(short)
+    return index
+
+
 def extract_skills(text: str, taxonomy: dict) -> list:
-    """Return the known skills the resume actually mentions."""
-    text_lower = text.lower()
+    """Return the known skills the resume actually claims to have."""
     results = []
+    by_canonical = alias_index(taxonomy.get("aliases", {}))
     for category in ("technical", "soft", "languages"):
         for skill in taxonomy.get(category, []):
-            if not mentions(text_lower, skill):
+            terms = [skill] + by_canonical.get(skill, [])
+            lines = []
+            for term in terms:
+                for line in mention_lines(text, term):
+                    if line not in lines:
+                        lines.append(line)
+            if not lines:
                 continue
+            evidence = [
+                ln for ln in lines
+                if not any(is_aspirational(ln.lower(), term) for term in terms)
+            ]
+            if not evidence:
+                # Every mention was something the candidate intends to learn.
+                continue
+            if category == "soft":
+                # Soft skills are ordinary English words, so prose mentions them
+                # by accident: "Electronics and Communication Engineering" is a
+                # degree, and "writing SQL assertions" is not a writing skill.
+                # Require a skills list, or the word "skill" on the same line.
+                evidence = [ln for ln in evidence
+                            if is_skill_list_line(ln) or "skill" in ln.lower()]
+                if not evidence:
+                    continue
             results.append({
                 "skill": skill,
                 "category": category,
-                "mentions": len(re.findall(re.escape(skill), text_lower)),
-                "proficiency": infer_proficiency(text_lower, skill) if category == "technical" else "n/a",
+                "mentions": sum(count_mentions(ln.lower(), term)
+                                for ln in evidence for term in terms),
+                "proficiency": (max(
+                    (infer_proficiency("\n".join(evidence), term) for term in terms),
+                    key=LEVEL_ORDER.index,
+                ) if category == "technical" else "n/a"),
             })
     results.sort(key=lambda r: (-r["mentions"], r["skill"]))
     return results
@@ -1396,36 +1533,110 @@ def number_variants(term: str):
             yield term[:-1] + "ies"
 
 
-def requirement_met(requirement: str, candidate_skills: list, text_lower: str, aliases: dict) -> bool:
-    """A requirement counts as met two ways.
+# ---------------------------------------------------------------------------
+# Skill implication graph
+#
+# Knowing the key demonstrates the values. Direction matters: PostgreSQL
+# demonstrates SQL, but SQL does not demonstrate PostgreSQL. Without this,
+# somebody who uses PostgreSQL daily is told they lack SQL, and somebody
+# expert in React is told they lack JavaScript - precisely the false gap this
+# tool exists to avoid. Relations are deliberately conservative: each one is
+# something a reasonable interviewer would accept as evidence.
+# ---------------------------------------------------------------------------
 
-    Either a skill recognised by the taxonomy matches it, or the requirement
-    itself appears in the resume. The second path matters because a role may
-    list something the taxonomy does not know ('REST APIs', 'Data
-    Structures'); without it those could never be matched and every candidate
-    would be told to learn them.
+SKILL_IMPLIES = {
+    # Relational databases demonstrate SQL.
+    "postgresql": ["sql"], "mysql": ["sql"], "mariadb": ["sql"],
+    "sqlite": ["sql"], "oracle": ["sql"],
+    # The JavaScript family. Component frameworks also demonstrate HTML,
+    # since you cannot ship a React view without writing markup.
+    "typescript": ["javascript"], "react": ["javascript", "html"],
+    "angular": ["javascript", "html"], "vue": ["javascript", "html"],
+    "svelte": ["javascript", "html"], "jquery": ["javascript"],
+    "node.js": ["javascript"], "express": ["node.js"],
+    "next.js": ["react"], "react native": ["react"],
+    # Data-visualisation tools.
+    "tableau": ["data visualization"], "power bi": ["data visualization"],
+    "matplotlib": ["data visualization", "python"],
+    # Python frameworks and libraries.
+    "django": ["python"], "flask": ["python"], "fastapi": ["python"],
+    "pandas": ["python"], "numpy": ["python"],
+    "scikit-learn": ["python", "machine learning"],
+    "pytorch": ["python", "deep learning"],
+    "tensorflow": ["python", "deep learning"],
+    "keras": ["python", "deep learning"],
+    "deep learning": ["machine learning"],
+    # JVM and other stacks.
+    "spring boot": ["java"], "spring": ["java"], "hibernate": ["java"],
+    "laravel": ["php"], "rails": ["ruby"],
+    "tailwind css": ["css"], "bootstrap": ["css"],
+    # Infrastructure.
+    "kubernetes": ["docker"], "terraform": ["cloud computing"],
+    "aws": ["cloud computing"], "azure": ["cloud computing"],
+    "gcp": ["cloud computing"], "google cloud": ["cloud computing"],
+    "bash": ["linux"], "selenium": ["testing"],
+}
+
+
+def implied_by(skill: str, _seen=None) -> set:
+    """Everything a skill transitively demonstrates.
+
+    PyTorch implies deep learning, which in turn implies machine learning.
     """
-    if any(skills_match(c, requirement, aliases) for c in candidate_skills):
-        return True
+    seen = set() if _seen is None else _seen
+    for parent in SKILL_IMPLIES.get(skill, ()):
+        if parent not in seen:
+            seen.add(parent)
+            implied_by(parent, seen)
+    return seen
+
+
+def requirement_met(requirement: str, candidate_skills: list, text_lower: str, aliases: dict) -> tuple:
+    """Decide whether a requirement is met, and say what satisfied it.
+
+    Returns (met, evidence). evidence is empty for a direct match, or names
+    the more specific skill that demonstrates the requirement.
+
+    Three routes, in order of directness:
+      1. A taxonomy skill matches the requirement.
+      2. The requirement's own wording appears in the resume. A role may name
+         something the taxonomy does not know ('REST APIs', 'Data
+         Structures'); without this those could never be matched.
+      3. A more specific skill the candidate has demonstrates it.
+    """
+    for candidate in candidate_skills:
+        if skills_match(candidate, requirement, aliases):
+            return True, ""
+
     raw = " ".join(requirement.strip().lower().split())
     for base in {raw, normalise(requirement, aliases)}:
-        if any(mentions(text_lower, variant) for variant in number_variants(base)):
-            return True
-    return False
+        if any(has_evidence(text_lower, variant) for variant in number_variants(base)):
+            return True, ""
+
+    target = normalise(requirement, aliases)
+    for candidate in candidate_skills:
+        if target in implied_by(normalise(candidate, aliases)):
+            return True, candidate
+
+    return False, ""
 
 
 def analyse_gap(candidate_skills: list, requirements: list, aliases: dict, resume_text: str = "") -> dict:
     text_lower = resume_text.lower()
-    found, missing = [], []
+    found, missing, via = [], [], {}
     for requirement in requirements:
-        if requirement_met(requirement, candidate_skills, text_lower, aliases):
+        met, evidence = requirement_met(requirement, candidate_skills, text_lower, aliases)
+        if met:
             found.append(requirement)
+            if evidence:
+                via[requirement] = evidence
         else:
             missing.append(requirement)
     total = len(requirements)
     return {
         "requirements_total": total,
         "matched": found,
+        "matched_via": via,
         "missing": missing,
         "match_percentage": round(len(found) / total * 100, 1) if total else 0.0,
     }
@@ -1464,7 +1675,11 @@ def render_markdown(report: dict) -> str:
         "",
         "## Requirements you already meet",
     ]
-    lines += [f"- {s}" for s in gap["matched"]] or ["- _none yet_"]
+    via = gap.get("matched_via", {})
+    lines += [
+        f"- {s}" + (f" _(via {via[s]})_" if s in via else "")
+        for s in gap["matched"]
+    ] or ["- _none yet_"]
     lines += ["", "## Gaps to close"]
     lines += [f"- {s}" for s in gap["missing"]] or ["- _none, you meet every listed requirement_"]
 

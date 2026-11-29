@@ -65,9 +65,15 @@ To compare one resume against several targets, run the script once per target an
 The JSON report has four parts:
 
 - `target` — the human-readable name of what was compared against.
-- `gap` — `requirements_total`, `matched`, `missing`, and `match_percentage`.
+- `gap` — `requirements_total`, `matched`, `missing`, `match_percentage`, and `matched_via`.
 - `roadmap` — the missing skills ordered by how often employers ask for them, each with an estimated number of weeks, a reason it matters, free resources, and a concrete practice task.
-- `detected_skills` — every known skill found in the resume, with a mention count and an inferred proficiency of beginner, intermediate, advanced or expert.
+- `detected_skills` — every known skill found in the resume, with a mention count and an inferred proficiency.
+
+`matched_via` is worth surfacing to the candidate. A requirement can be met indirectly: PostgreSQL demonstrates SQL, React demonstrates JavaScript and HTML, PyTorch demonstrates deep learning and therefore machine learning. When that happens the report says which skill satisfied it, so nobody has to take the match on trust. The markdown rendering shows it as `- SQL _(via postgresql)_`.
+
+Implication runs one way only. PostgreSQL demonstrates SQL; SQL does not demonstrate PostgreSQL.
+
+Proficiency is one of `listed`, `beginner`, `intermediate`, `advanced` or `expert`. **`listed` is the important one**: it means the resume names the skill in a comma-separated list and offers no evidence for it anywhere. Treat a wall of `listed` skills as a claim, not a demonstration — it is usually the most informative thing in the report.
 
 Ordering matters: the roadmap is sorted by demand, not by the order the requirements happened to appear. A candidate missing both Kubernetes and SQL is told to learn SQL first.
 
@@ -82,7 +88,9 @@ Skills are matched on whole words, never substrings. This is deliberate:
 
 Substring matching inflates a candidate's apparent match percentage and produces study plans that skip things they genuinely cannot do. Multi-word skills still match as contiguous phrases, so `machine learning` matches `machine learning engineer`.
 
-Common abbreviations are expanded before comparison, so `ML`, `NLP`, `K8s`, `OOPS` and `JS` are understood. The full table is in `reference/skills.json` under `aliases`.
+Common abbreviations are recognised in the resume itself as well as in comparisons, so `ML`, `NLP`, `K8s`, `OOPS`, `JS`, `postgres`, `sklearn`, `node` and `golang` all resolve to their canonical skill. A CV written as `python/django/postgres dev` yields PostgreSQL, and therefore SQL.
+
+Intent is not achievement. "I want to learn Kubernetes" and "currently studying Docker" are read as gaps, not skills, and they cannot satisfy a requirement. Only the sentence a skill appears in is used to judge this, so "I plan to study Docker next year. I use Python daily." still credits Python.
 
 ## Interpreting the result for the user
 
@@ -108,7 +116,8 @@ If you as the agent already have model access, you can add value on top of the r
 
 The script is deliberately self-contained: it is run alone from a temporary file, so it cannot read anything shipped beside it. All three datasets are embedded in it as plain dictionaries near the top:
 
-- `SKILLS` — 186 technical skills plus soft skills, languages, and the alias table that expands `ML`, `OOPS`, `K8s`, `JS` and friends.
+- `SKILLS` — 189 technical skills plus soft skills, languages, and the alias table.
+- `SKILL_IMPLIES` — the implication graph: which skills demonstrate which others.
 - `ROLES` — 21 target requirement sets.
 - `LEARNING_RESOURCES` — free resources, week estimates, the demand ranking that orders the roadmap, and a practice task per skill.
 
@@ -117,7 +126,8 @@ To add a role or a skill, edit the matching dictionary directly. No other file n
 ## Limitations worth stating up front
 
 - `detected_skills` only lists the 203 skills in `reference/skills.json`, so a niche technology will be absent from that section even when the resume mentions it. Gap analysis is not limited this way: a requirement also counts as met when its own wording appears in the resume, so targets can name things the taxonomy has never heard of. Add a skill to the taxonomy if you want it to appear in `detected_skills` with a proficiency.
-- Proficiency is inferred from wording near each mention and is a rough signal, not an assessment.
+- Proficiency is inferred from the wording on the line a skill appears on. It is a rough signal, not an assessment, and it cannot see work the resume does not describe. A skill graded `listed` may well be the candidate's strongest; it only means the resume gives no evidence either way.
+- The implication graph is hand-curated and deliberately conservative. It covers the common cases (database to SQL, framework to language, Kubernetes to Docker) and will miss a relationship it has never been told about.
 - It reads plain text only. PDF and DOCX must be converted first.
 - Company requirement sets are illustrative. Real adverts change; prefer `--requirements` with the live text.
 - It measures stated skills against stated requirements. It cannot judge whether the candidate can actually do the work, and should not be presented to the user as if it could.

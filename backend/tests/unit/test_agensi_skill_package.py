@@ -23,12 +23,28 @@ SKILL_DIR = Path(__file__).resolve().parents[3] / "agensi-skill"
 SCRIPT = SKILL_DIR / "scripts" / "analyze_resume.py"
 
 
+def package_files():
+    """Every file that would actually ship, ignoring interpreter droppings."""
+    return [
+        path for path in SKILL_DIR.rglob("*")
+        if path.is_file() and "__pycache__" not in path.parts
+    ]
+
+
 @pytest.fixture(scope="module")
 def analyser():
-    spec = importlib.util.spec_from_file_location("analyze_resume", SCRIPT)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+    # Importing by path otherwise writes a .pyc into the shipped package
+    # directory, which is exactly the kind of non-text file that fails
+    # Agensi's File types check.
+    previous = sys.dont_write_bytecode
+    sys.dont_write_bytecode = True
+    try:
+        spec = importlib.util.spec_from_file_location("analyze_resume", SCRIPT)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module
+    finally:
+        sys.dont_write_bytecode = previous
 
 
 @pytest.fixture(scope="module")
@@ -69,9 +85,13 @@ class TestPackageShape:
     def test_ships_only_text_file_types(self):
         """Executables fail Agensi's 'File types' check."""
         allowed = {".md", ".py", ".json"}
-        for path in SKILL_DIR.rglob("*"):
-            if path.is_file():
-                assert path.suffix.lower() in allowed, f"unexpected file type: {path}"
+        for path in package_files():
+            assert path.suffix.lower() in allowed, f"unexpected file type: {path}"
+
+    def test_no_compiled_artefacts_in_the_package(self):
+        """A stray .pyc would be packaged as a binary and fail review."""
+        strays = [p for p in SKILL_DIR.rglob("*") if p.suffix == ".pyc"]
+        assert not strays, f"compiled files in the package: {strays}"
 
     def test_listing_name_is_not_filename_shaped(self):
         """Agensi rejects a listing Name written like a file name."""
@@ -113,7 +133,9 @@ class TestPackageShape:
         source = SCRIPT.read_text(encoding="utf-8")
         imported = set(re.findall(r"^\s*(?:import|from)\s+([a-zA-Z_][\w.]*)", source, re.M))
         roots = {m.split(".")[0] for m in imported}
-        assert roots <= {"argparse", "json", "re", "sys", "pathlib", "__future__"}, roots
+        assert roots <= {
+            "argparse", "json", "re", "sys", "pathlib", "unicodedata", "__future__"
+        }, roots
 
     @pytest.mark.parametrize(
         "pattern,label",
@@ -126,10 +148,9 @@ class TestPackageShape:
         ],
     )
     def test_no_pattern_that_fails_a_security_check(self, pattern, label):
-        for path in SKILL_DIR.rglob("*"):
-            if path.is_file():
-                text = path.read_text(encoding="utf-8")
-                assert not re.search(pattern, text, re.I), f"{label} pattern in {path.name}"
+        for path in package_files():
+            text = path.read_text(encoding="utf-8")
+            assert not re.search(pattern, text, re.I), f"{label} pattern in {path.name}"
 
 
 # ---------------------------------------------------------------- matching
@@ -142,8 +163,20 @@ class TestMatching:
     def test_alias_expands_before_comparison(self, analyser, taxonomy):
         assert analyser.skills_match("ML", "Machine Learning", taxonomy["aliases"]) is True
 
-    def test_multiword_phrase_containment_still_matches(self, analyser):
-        assert analyser.skills_match("machine learning", "machine learning engineer", {}) is True
+    def test_a_broader_skill_satisfies_a_narrower_requirement(self, analyser):
+        """The candidate's skill must contain the requirement, not the reverse."""
+        assert analyser.skills_match("machine learning engineer", "machine learning", {}) is True
+
+    @pytest.mark.parametrize(
+        "candidate,requirement",
+        [("react", "React Native"), ("sql", "SQL Server"), ("aws", "AWS Lambda")],
+    )
+    def test_a_general_skill_never_satisfies_a_specific_requirement(
+        self, analyser, candidate, requirement
+    ):
+        """Knowing React is not knowing React Native. Accepting it inflated
+        the match percentage with technologies the candidate never touched."""
+        assert analyser.skills_match(candidate, requirement, {}) is False
 
     def test_mentions_requires_word_boundaries(self, analyser):
         assert analyser.mentions("i use docker daily", "r") is False

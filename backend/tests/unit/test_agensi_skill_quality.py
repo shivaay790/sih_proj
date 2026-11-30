@@ -17,10 +17,17 @@ SCRIPT = SKILL_DIR / "scripts" / "analyze_resume.py"
 
 @pytest.fixture(scope="module")
 def an():
-    spec = importlib.util.spec_from_file_location("analyze_resume", SCRIPT)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+    # Keep the interpreter from writing a .pyc into the shipped package.
+    import sys
+    previous = sys.dont_write_bytecode
+    sys.dont_write_bytecode = True
+    try:
+        spec = importlib.util.spec_from_file_location("analyze_resume", SCRIPT)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module
+    finally:
+        sys.dont_write_bytecode = previous
 
 
 @pytest.fixture(scope="module")

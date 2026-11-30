@@ -90,7 +90,15 @@ Substring matching inflates a candidate's apparent match percentage and produces
 
 Common abbreviations are recognised in the resume itself as well as in comparisons, so `ML`, `NLP`, `K8s`, `OOPS`, `JS`, `postgres`, `sklearn`, `node` and `golang` all resolve to their canonical skill. A CV written as `python/django/postgres dev` yields PostgreSQL, and therefore SQL.
 
-Intent is not achievement. "I want to learn Kubernetes" and "currently studying Docker" are read as gaps, not skills, and they cannot satisfy a requirement. Only the sentence a skill appears in is used to judge this, so "I plan to study Docker next year. I use Python daily." still credits Python.
+Intent is not achievement. "I want to learn Kubernetes" and "currently studying Docker" are read as gaps, not skills, and they cannot satisfy a requirement. Only the clause a skill appears in is used to judge this, so "I plan to study Docker next year. I use Python daily." still credits Python, and a flattened two-column layout cannot let one column's "currently learning" delete the other column's real work.
+
+Denials and other people's stacks are excluded too. "Not familiar with Go" and "worked alongside the Java team" are not claims about the candidate.
+
+A general skill never satisfies a more specific requirement. React is not React Native, SQL is not SQL Server, AWS is not AWS Lambda. The containment runs one way: a candidate's `react native` satisfies a `React` requirement, never the reverse.
+
+Ordinary words that happen to be technologies are only credited on a line that is actually about technology. "CV updated on request" is not computer vision, "5 ml buffer" is not machine learning, "the R&D team" is not R, and the C in "M.C.A." or "C++" is not the C language.
+
+Text is normalised before matching, because PDF and DOCX extraction emits non-breaking spaces and Unicode dashes that otherwise make every multi-word skill name invisible.
 
 ## Interpreting the result for the user
 
@@ -116,7 +124,7 @@ If you as the agent already have model access, you can add value on top of the r
 
 The script is deliberately self-contained: it is run alone from a temporary file, so it cannot read anything shipped beside it. All three datasets are embedded in it as plain dictionaries near the top:
 
-- `SKILLS` — 189 technical skills plus soft skills, languages, and the alias table.
+- `SKILLS` — 230 skills across technical, soft and language categories, plus the alias table.
 - `SKILL_IMPLIES` — the implication graph: which skills demonstrate which others.
 - `ROLES` — 21 target requirement sets.
 - `LEARNING_RESOURCES` — free resources, week estimates, the demand ranking that orders the roadmap, and a practice task per skill.

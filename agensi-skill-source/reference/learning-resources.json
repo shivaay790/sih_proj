@@ -9,7 +9,7 @@
     "javascript": 85,
     "object oriented programming": 84,
     "html": 83,
-    "rest apis": 82,
+    "rest api": 82,
     "css": 81,
     "linux": 80,
     "docker": 78,
@@ -149,18 +149,6 @@
         }
       ],
       "practice": "Refactor a procedural script into classes and justify each boundary you drew."
-    },
-    "rest apis": {
-      "weeks": 2,
-      "why": "The default integration style between services and the thing backend interns build first.",
-      "resources": [
-        {
-          "title": "HTTP guide",
-          "provider": "MDN",
-          "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP"
-        }
-      ],
-      "practice": "Expose a small dataset over an API with correct status codes, pagination and validation."
     },
     "linux": {
       "weeks": 2,
@@ -735,6 +723,18 @@
         }
       ],
       "practice": "Build a small app using SwiftUI and persist its state."
+    },
+    "rest api": {
+      "weeks": 2,
+      "why": "The default integration style between services and the thing backend interns build first.",
+      "resources": [
+        {
+          "title": "HTTP guide",
+          "provider": "MDN",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP"
+        }
+      ],
+      "practice": "Expose a small dataset over an API with correct status codes, pagination and validation."
     }
   }
 }

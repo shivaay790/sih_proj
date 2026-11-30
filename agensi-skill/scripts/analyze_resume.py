@@ -21,6 +21,7 @@ import argparse
 import json
 import re
 import sys
+import unicodedata
 from pathlib import Path
 
 # ---------------------------------------------------------------------------
@@ -53,6 +54,7 @@ SKILLS = {
         "backbone",
         "bash",
         "bdd",
+        "bitbucket",
         "blockchain",
         "bootstrap",
         "c",
@@ -145,6 +147,7 @@ SKILLS = {
         "microservices",
         "mobile development",
         "mongodb",
+        "ms project",
         "mvc",
         "mvp",
         "mybatis",
@@ -155,7 +158,6 @@ SKILLS = {
         "networking",
         "new relic",
         "next.js",
-        "nlp",
         "node.js",
         "numpy",
         "nuxt.js",
@@ -172,6 +174,7 @@ SKILLS = {
         "postgresql",
         "power bi",
         "powershell",
+        "primavera p6",
         "prometheus",
         "puppet",
         "python",
@@ -183,7 +186,6 @@ SKILLS = {
         "react native",
         "redis",
         "rest api",
-        "rest apis",
         "riak",
         "rollbar",
         "rtos",
@@ -271,25 +273,32 @@ SKILLS = {
         "swedish"
     ],
     "aliases": {
+        "5g": "5g technology",
+        "5g network": "5g technology",
+        "5g nr": "5g technology",
         "ai": "artificial intelligence",
         "algo": "algorithms",
-        "be": "backend",
         "c sharp": "c#",
         "cv": "computer vision",
-        "db": "database",
         "dl": "deep learning",
         "ds": "data structures",
-        "fe": "frontend",
         "golang": "go",
+        "iiot": "industrial iot",
+        "industrial internet of things": "industrial iot",
         "js": "javascript",
         "k8s": "kubernetes",
+        "micro services": "microservices",
+        "micro-services": "microservices",
         "ml": "machine learning",
         "nlp": "natural language processing",
         "node": "node.js",
+        "object-oriented": "object oriented programming",
+        "object-oriented programming": "object oriented programming",
         "oop": "object oriented programming",
         "oops": "object oriented programming",
         "postgres": "postgresql",
         "py": "python",
+        "rest apis": "rest api",
         "sklearn": "scikit-learn",
         "ts": "typescript"
     }
@@ -544,7 +553,7 @@ LEARNING_RESOURCES = {
         "javascript": 85,
         "object oriented programming": 84,
         "html": 83,
-        "rest apis": 82,
+        "rest api": 82,
         "css": 81,
         "linux": 80,
         "docker": 78,
@@ -684,18 +693,6 @@ LEARNING_RESOURCES = {
                 }
             ],
             "practice": "Refactor a procedural script into classes and justify each boundary you drew."
-        },
-        "rest apis": {
-            "weeks": 2,
-            "why": "The default integration style between services and the thing backend interns build first.",
-            "resources": [
-                {
-                    "title": "HTTP guide",
-                    "provider": "MDN",
-                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP"
-                }
-            ],
-            "practice": "Expose a small dataset over an API with correct status codes, pagination and validation."
         },
         "linux": {
             "weeks": 2,
@@ -1270,6 +1267,18 @@ LEARNING_RESOURCES = {
                 }
             ],
             "practice": "Build a small app using SwiftUI and persist its state."
+        },
+        "rest api": {
+            "weeks": 2,
+            "why": "The default integration style between services and the thing backend interns build first.",
+            "resources": [
+                {
+                    "title": "HTTP guide",
+                    "provider": "MDN",
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP"
+                }
+            ],
+            "practice": "Expose a small dataset over an API with correct status codes, pagination and validation."
         }
     }
 }
@@ -1299,10 +1308,37 @@ def boundary_pattern(term: str) -> str:
     Lookarounds rather than \\b, so terms ending in punctuation such as 'c++'
     and 'c#' still match. A plain substring test would report 'r' from
     'docker' and 'sql' from 'postgresql'.
+
+    Single letters need a stricter guard. 'C' must not match the C in 'C++',
+    'M.C.A.' or 'B.Com', and 'R' must not match 'R&D' or the initial in
+    'R. Sharma'. The guard therefore also rejects '+', '#', '&' and a
+    neighbouring full stop, which is what Indian degree and board
+    abbreviations are built from.
     """
+    if len(term) == 1 and term.isalnum():
+        return r"(?<![\w+#&.])" + re.escape(term) + r"(?![\w+#&]|\.\w)"
     prefix = r"(?<!\w)" if term[0].isalnum() else ""
     suffix = r"(?!\w)" if term[-1].isalnum() else ""
     return prefix + re.escape(term) + suffix
+
+
+def normalise_text(text: str) -> str:
+    """Make resume text safe to match against.
+
+    PDF and DOCX extraction routinely emits non-breaking spaces and Unicode
+    dashes. Both silently break every multi-word taxonomy term: a single
+    U+00A0 inside 'Data Visualization' made the skill undetectable, and a
+    U+2011 in 'scikit-learn' cascaded into a false machine-learning gap.
+
+    Newlines and tabs are preserved, because the per-line heuristics depend
+    on them.
+    """
+    text = unicodedata.normalize("NFKC", text)
+    text = text.translate(dict.fromkeys(map(ord, "‐‑‒–—―−"), "-"))
+    return "".join(
+        " " if (ch.isspace() and ch not in "\n\r\t") else ch
+        for ch in text
+    )
 
 
 def mentions(text_lower: str, term: str) -> bool:
@@ -1345,7 +1381,12 @@ def skills_match(a: str, b: str, aliases: dict) -> bool:
     ta, tb = na.split(), nb.split()
     if len(ta) == 1 and len(tb) == 1:
         return False
-    return phrase_contains(ta, tb) or phrase_contains(tb, ta)
+    # One-directional: the candidate's skill must contain the requirement as a
+    # whole phrase, never the reverse. "React" is not "React Native", "SQL" is
+    # not "SQL Server", "AWS" is not "AWS Lambda". Accepting a general skill
+    # for a more specific requirement credited candidates with technologies
+    # they had plainly never touched.
+    return phrase_contains(ta, tb)
 
 
 # --------------------------------------------------------------------------
@@ -1353,12 +1394,18 @@ def skills_match(a: str, b: str, aliases: dict) -> bool:
 # --------------------------------------------------------------------------
 
 PROFICIENCY_CUES = {
-    "expert": ("expert", "expertise", "architected", "led development", "mastery", "principal"),
-    "advanced": ("advanced", "extensive", "designed", "optimised", "optimized", "scaled", "owned"),
+    # "principal" is deliberately absent: a school principal is not an expert
+    # in whatever technology the same line happens to name.
+    "expert": ("expert", "expertise", "architected", "re-architected",
+               "led development", "mastery", "maintainer"),
+    "advanced": ("advanced", "extensive", "designed", "optimised", "optimized",
+                 "scaled", "owned", "migrated", "rewrote", "authored",
+                 "spearheaded", "overhauled"),
     "intermediate": ("proficient", "experienced", "built", "developed", "implemented",
-                     "shipped", "maintained", "deployed"),
+                     "shipped", "maintained", "deployed", "wrote", "integrated",
+                     "automated", "delivered", "created"),
     "beginner": ("familiar", "basic", "exposure", "introductory", "coursework",
-                 "tutorial", "briefly"),
+                 "tutorial", "briefly", "learning", "studied"),
 }
 
 # "listed" means the resume names the skill but offers no evidence for it,
@@ -1366,11 +1413,29 @@ PROFICIENCY_CUES = {
 LEVEL_ORDER = ["listed", "beginner", "intermediate", "advanced", "expert"]
 
 # Phrases that turn a mention into an intention rather than a claim.
+# Every cue is a verb phrase. The bare words "learning", "studying" and
+# "to learn" used to be cues, which meant "Machine Learning, Deep Learning,
+# Python, SQL" silently discarded everything after the first entry, and a
+# project called "Learning Platform" wiped out its own tech stack. Each
+# aspiration phrasing below still carries a longer cue, so nothing is lost.
 ASPIRATION_CUES = (
-    "want to learn", "wants to learn", "plan to learn", "planning to learn",
-    "plan to study", "planning to study", "currently learning", "currently studying",
-    "learning", "studying", "interested in", "would like to learn", "hope to learn",
-    "aiming to learn", "next on my list", "to learn",
+    "want to learn", "wants to learn", "wanting to learn",
+    "plan to learn", "plans to learn", "planning to learn",
+    "plan to study", "plans to study", "planning to study",
+    "currently learning", "currently studying", "now learning",
+    "learning about", "started learning", "begun learning", "beginning to learn",
+    "would like to learn", "hope to learn", "hoping to learn", "aiming to learn",
+    "intend to learn", "keen to learn", "eager to learn", "yet to learn",
+    "next on my list", "up next", "on my radar", "exploring",
+    "interested in", "self-studying", "self studying",
+)
+
+# Saying you have not used something must not read as having used it.
+NEGATION_CUES = (
+    "no experience", "not familiar", "unfamiliar with", "never used",
+    "never worked with", "no hands-on", "no hands on", "no exposure",
+    "have not used", "haven't used", "has not used", "do not know",
+    "don't know", "no knowledge of", "without experience", "lacking",
 )
 
 
@@ -1381,34 +1446,107 @@ def mention_lines(text: str, skill: str):
             yield line.strip()
 
 
+_PARENTHETICAL = re.compile(r"\([^)]*\)")
+_LIST_DELIMITER = re.compile(r"[,;|/•·▪●\x7f\t]|   +")
+
+
 def is_skill_list_line(line: str) -> bool:
     """True for a bare 'Python, Git, React, Docker' line.
 
     Such a line is a claim, not evidence, so it must not raise a proficiency
-    grade. Requires three or more short comma-separated items.
+    grade. Real resumes delimit these rows with commas, semicolons, pipes,
+    slashes, bullets or tabs, and often annotate each entry: "Python
+    (Expert), Git (Advanced)". The annotation used to defeat the
+    short-item test and let one self-rated word grade the whole row expert,
+    so parentheticals are stripped before measuring.
     """
-    body = line.split(":", 1)[-1]
-    if body.count(",") < 2:
-        return False
-    parts = [p.strip() for p in body.split(",") if p.strip()]
-    return bool(parts) and all(len(p.split()) <= 3 for p in parts)
+    body = _PARENTHETICAL.sub("", line.split(":", 1)[-1])
+    parts = [p.strip() for p in _LIST_DELIMITER.split(body) if p.strip()]
+    return len(parts) >= 3 and all(len(p.split()) <= 3 for p in parts)
 
 
-_CLAUSE_BOUNDARY = re.compile(r"[.;!?•|]")
+# Bullet glyphs, a tab, or a run of three or more spaces all end a clause.
+# A two-column layout flattened by pdftotext puts the second column's text on
+# the same physical line, so without the gutter a "Currently learning" entry
+# in one column was deleting demonstrated skills from the other.
+_CLAUSE_BOUNDARY = re.compile(
+    r"[.;!?|•·‣▪●∙\x7f\t]|   +"
+)
+
+
+def _clause_before(line_lower: str, skill: str):
+    """Yield the text from the start of each clause up to each mention."""
+    for match in re.finditer(boundary_pattern(skill), line_lower):
+        head = line_lower[:match.start()]
+        starts = [m.end() for m in _CLAUSE_BOUNDARY.finditer(head)]
+        yield head[starts[-1]:] if starts else head
 
 
 def is_aspirational(line_lower: str, skill: str) -> bool:
     """'I want to learn Kubernetes' is not a skill the candidate has.
 
-    Only the current sentence counts as context. A fixed-width lookback
-    reached back across the full stop in "I plan to study Docker next year.
-    I use Python daily." and wrongly discarded Python.
+    Only the current clause counts as context. A fixed-width lookback reached
+    back across the full stop in "I plan to study Docker next year. I use
+    Python daily." and wrongly discarded Python.
     """
+    return any(
+        any(cue in clause for cue in ASPIRATION_CUES)
+        for clause in _clause_before(line_lower, skill)
+    )
+
+
+def is_negated(line_lower: str, skill: str) -> bool:
+    """'Not familiar with Go' is the opposite of a claim to know Go."""
+    return any(
+        any(cue in clause for cue in NEGATION_CUES)
+        for clause in _clause_before(line_lower, skill)
+    )
+
+
+# Naming someone else's stack is not a claim about your own.
+_THIRD_PARTY_AFTER = frozenset({
+    "team", "teams", "group", "groups", "squad", "squads",
+    "developer", "developers", "engineer", "engineers",
+    "vendor", "vendors", "consultant", "consultants",
+    "contractor", "contractors", "department",
+})
+
+
+def is_third_party(line_lower: str, skill: str) -> bool:
+    """'Worked alongside the Java team' does not make you a Java developer."""
     for match in re.finditer(boundary_pattern(skill), line_lower):
-        head = line_lower[:match.start()]
-        starts = [m.end() for m in _CLAUSE_BOUNDARY.finditer(head)]
-        clause = head[starts[-1]:] if starts else head
-        if any(cue in clause for cue in ASPIRATION_CUES):
+        # Strip a possessive but never the plural: stripping a trailing 's'
+        # turned "developers" into "developer" and missed the match.
+        after = line_lower[match.end(): match.end() + 32]
+        after = re.sub(r"^['’]s\b", "", after.strip()).strip(" -")
+        words = after.split()
+        if words and words[0].strip(".,;:") in _THIRD_PARTY_AFTER:
+            return True
+    return False
+
+
+# Taxonomy entries that are also ordinary English words or non-technical
+# abbreviations. They are credited only on a line that is clearly about
+# technology.
+AMBIGUOUS_TERMS = {"c", "r", "go", "cv", "ml", "dl", "play", "assembly", "excel"}
+
+_AMBIGUOUS_CONTEXT = (
+    "skill", "language", "programming", "tech stack", "technolog",
+    "proficient", "framework", "stack", "written in", "coded in",
+    "developed in", "toolchain", "libraries",
+)
+_USAGE_PREFIX = (" in", " using", " with", " via")
+
+
+def ambiguous_has_context(line_lower: str, term: str) -> bool:
+    """Is this line about technology, rather than mentioning the word in passing?"""
+    if is_skill_list_line(line_lower):
+        return True
+    if any(cue in line_lower for cue in _AMBIGUOUS_CONTEXT):
+        return True
+    for match in re.finditer(boundary_pattern(term), line_lower):
+        before = line_lower[max(0, match.start() - 24): match.start()].rstrip()
+        if any(before.endswith(prefix) for prefix in _USAGE_PREFIX):
             return True
     return False
 
@@ -1421,7 +1559,23 @@ def has_evidence(text: str, term: str) -> bool:
     extract_skills had correctly refused to report Docker as a skill.
     """
     for line in mention_lines(text, term):
-        if not is_aspirational(line.lower(), term):
+        low = line.lower()
+        if (not is_aspirational(low, term)
+                and not is_negated(low, term)
+                and not is_third_party(low, term)):
+            return True
+
+    # A multi-word requirement can be split by a hard line wrap, which
+    # mention_lines cannot see because it works one physical row at a time.
+    # Fall back to the flattened text, then re-check that the wrapped region
+    # is not an intention or a denial.
+    if " " in term:
+        flat = " ".join(text.split()).lower()
+        if mentions(flat, term):
+            for clause in _clause_before(flat, term):
+                if (any(cue in clause for cue in ASPIRATION_CUES)
+                        or any(cue in clause for cue in NEGATION_CUES)):
+                    return False
             return True
     return False
 
@@ -1472,7 +1626,14 @@ def extract_skills(text: str, taxonomy: dict) -> list:
             terms = [skill] + by_canonical.get(skill, [])
             lines = []
             for term in terms:
+                ambiguous = term in AMBIGUOUS_TERMS
                 for line in mention_lines(text, term):
+                    # 'ml' is millilitres on a wet-lab CV, 'cv' is the document
+                    # itself, 'r' is the R&D team. Gate per term, not per
+                    # skill, so the shorthand is checked even when the
+                    # canonical name ('machine learning') is unambiguous.
+                    if ambiguous and not ambiguous_has_context(line.lower(), term):
+                        continue
                     if line not in lines:
                         lines.append(line)
             if not lines:
@@ -1480,9 +1641,11 @@ def extract_skills(text: str, taxonomy: dict) -> list:
             evidence = [
                 ln for ln in lines
                 if not any(is_aspirational(ln.lower(), term) for term in terms)
+                and not any(is_negated(ln.lower(), term) for term in terms)
+                and not any(is_third_party(ln.lower(), term) for term in terms)
             ]
             if not evidence:
-                # Every mention was something the candidate intends to learn.
+                # Every mention was an intention, a denial, or someone else's.
                 continue
             if category == "soft":
                 # Soft skills are ordinary English words, so prose mentions them
@@ -1575,6 +1738,10 @@ SKILL_IMPLIES = {
     "aws": ["cloud computing"], "azure": ["cloud computing"],
     "gcp": ["cloud computing"], "google cloud": ["cloud computing"],
     "bash": ["linux"], "selenium": ["testing"],
+    # Hosting platforms demonstrate the version-control system underneath.
+    "github": ["git"], "gitlab": ["git"], "bitbucket": ["git"],
+    # Scheduling tools demonstrate project management.
+    "primavera p6": ["project management"], "ms project": ["project management"],
 }
 
 
@@ -1643,21 +1810,47 @@ def analyse_gap(candidate_skills: list, requirements: list, aliases: dict, resum
 
 
 def build_roadmap(missing: list, resources: dict, aliases: dict) -> list:
-    """Order the missing skills by how often they are asked for, then attach resources."""
+    """Order the missing skills by employer demand, then attach resources.
+
+    Skills the resource table has never heard of are reported as having no
+    study plan rather than being given a fabricated three-week estimate and
+    "build one small project", which is what a non-software candidate used to
+    receive for every single gap.
+
+    Ties break on the order the target listed them, not alphabetically. An
+    advert's own ordering carries intent; the alphabet carries none, and it
+    was telling a brand designer to learn Excel before typography.
+    """
     demand = resources.get("_demand_rank", {})
-    ordered = sorted(missing, key=lambda s: (-demand.get(normalise(s, aliases), 0), s.lower()))
+    position = {skill: index for index, skill in enumerate(missing)}
+    ordered = sorted(
+        missing,
+        key=lambda s: (-demand.get(normalise(s, aliases), 0), position[s]),
+    )
+
     roadmap = []
     for index, skill in enumerate(ordered, start=1):
-        key = normalise(skill, aliases)
-        entry = resources.get("skills", {}).get(key, {})
-        roadmap.append({
-            "step": index,
-            "skill": skill,
-            "estimated_weeks": entry.get("weeks", 3),
-            "why": entry.get("why", f"{skill} is listed in the target role's requirements."),
-            "resources": entry.get("resources", []),
-            "practice": entry.get("practice", f"Build and ship one small project that uses {skill} end to end."),
-        })
+        entry = resources.get("skills", {}).get(normalise(skill, aliases))
+        if entry:
+            roadmap.append({
+                "step": index,
+                "skill": skill,
+                "estimated_weeks": entry.get("weeks"),
+                "why": entry.get("why"),
+                "resources": entry.get("resources", []),
+                "practice": entry.get("practice"),
+            })
+        else:
+            roadmap.append({
+                "step": index,
+                "skill": skill,
+                "estimated_weeks": None,
+                "why": None,
+                "resources": [],
+                "practice": None,
+                "guidance": "No study plan ships for this skill. Treat it as a gap "
+                            "to research, not as a measured estimate.",
+            })
     return roadmap
 
 
@@ -1686,12 +1879,18 @@ def render_markdown(report: dict) -> str:
     if report["roadmap"]:
         lines += ["", "## Learning roadmap", ""]
         for step in report["roadmap"]:
-            lines.append(f"### {step['step']}. {step['skill']} ({step['estimated_weeks']} weeks)")
-            lines.append(f"{step['why']}")
+            weeks = step.get("estimated_weeks")
+            heading = f"### {step['step']}. {step['skill']}"
+            lines.append(heading + (f" ({weeks} weeks)" if weeks else ""))
+            if step.get("why"):
+                lines.append(step["why"])
+            if step.get("guidance"):
+                lines.append(f"_{step['guidance']}_")
             lines.append("")
             for res in step["resources"]:
                 lines.append(f"- [{res['title']}]({res['url']}) - {res['provider']}")
-            lines.append(f"- **Practice:** {step['practice']}")
+            if step.get("practice"):
+                lines.append(f"- **Practice:** {step['practice']}")
             lines.append("")
 
     lines += ["", "## Skills detected in your resume", ""]
@@ -1718,6 +1917,15 @@ def resolve_requirements(args, roles: dict) -> tuple:
 
 
 def main(argv=None) -> int:
+    # Requirements and resumes carry accented names and non-Latin scripts.
+    # Without this, printing a report containing them raised
+    # UnicodeEncodeError on a non-UTF-8 console and produced no output at all.
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8", newline="\n")
+        except (AttributeError, OSError, ValueError):
+            pass
+
     parser = argparse.ArgumentParser(description="Deterministic resume skill-gap analyser")
     parser.add_argument("--resume", help="path to a .txt or .md resume; omit to read stdin")
     parser.add_argument("--role", help="target role key from reference/roles.json")
@@ -1741,6 +1949,8 @@ def main(argv=None) -> int:
 
     if not text.strip():
         raise SystemExit("empty resume text")
+
+    text = normalise_text(text)
 
     taxonomy = load_json("skills.json")
     roles = load_json("roles.json")

@@ -122,10 +122,32 @@ class TestExtractionArtefacts:
         line = f"currently learning go and rust{gutter}wrote the terraform modules"
         assert an.is_aspirational(line, "terraform") is False
 
-    def test_a_wrapped_multiword_requirement_is_still_met(self, an, tax):
-        text = "Designed and shipped REST\nAPIs for the billing service."
-        is_met, _ = met(an, tax, text, "REST APIs")
-        assert is_met is True
+    def test_a_connector_wrap_is_repaired(self, an, tax):
+        """A row cut after "the" is rejoined, so the skill keeps its evidence."""
+        text = "Architected and scaled the\nTerraform platform across three regions"
+        graded = {s["skill"]: s["proficiency"]
+                  for s in an.extract_skills(an.normalise_text(text), tax)}
+        assert graded["terraform"] == "expert"
+
+    def test_a_skill_name_split_by_a_wrap_is_a_known_limitation(self, an, tax):
+        """Deliberately not repaired, and the trade-off is the point.
+
+        Rejoining rows that end on an ordinary word is what let a resume
+        reading "...rebuilt the dashboard in React" / "Native app work was
+        owned by another team" report React Native, and let a "Currently
+        learning" row delete the skills below it. A missed skill is a false
+        gap; inventing one breaks a guarantee the listing sells.
+        """
+        is_met, _ = met(an, tax, "Designed and shipped REST\nAPIs for billing.", "REST APIs")
+        assert is_met is False
+
+    def test_an_invented_adjacency_is_never_matched(self, an, tax):
+        text = ("EXPERIENCE\nFrontend Intern, Zeta Labs\n"
+                "Rebuilt the customer dashboard in React\n"
+                "Native app work was owned by another team")
+        assert "react native" not in {
+            s["skill"] for s in an.extract_skills(an.normalise_text(text), tax)
+        }
 
 
 class TestNegationAndAttribution:

@@ -1,5 +1,5 @@
 {
-  "_comment": "Target requirement sets. Keys are lowercase; the analyser normalises whitespace before lookup. Company entries reflect published Indian internship listings and are illustrative starting points, not official postings.",
+  "_comment": "Target requirement sets. Keys are lowercase; the analyser normalises whitespace before lookup. Company entries are illustrative starting points drawn from published Indian internship listings, lightly curated: the source data listed Deep Learning against every company including civil construction and C++ telecom roles, so it is kept only where the rest of the profile is genuinely an ML role.",
   "roles": {
     "backend engineer": {
       "label": "Backend Engineer",
@@ -153,7 +153,7 @@
         "Java",
         "Python",
         "Data Analytics",
-        "Deep Learning",
+        "SQL",
         "OOPS"
       ]
     },
@@ -164,7 +164,7 @@
         "Machine Learning",
         "Cloud Computing",
         "Deep Learning",
-        "OOPS"
+        "SQL"
       ]
     },
     "gail": {
@@ -173,8 +173,7 @@
         "Python",
         "Data Analytics",
         "Industrial IoT",
-        "Deep Learning",
-        "OOPS"
+        "SQL"
       ]
     },
     "hdfc bank": {
@@ -183,7 +182,7 @@
         "Java",
         "Spring Boot",
         "Microservices",
-        "Deep Learning",
+        "SQL",
         "OOPS"
       ]
     },
@@ -193,7 +192,7 @@
         "C++",
         "Network Programming",
         "5G Technology",
-        "Deep Learning",
+        "Linux",
         "OOPS"
       ]
     },
@@ -203,7 +202,7 @@
         "Java",
         "Python",
         "Cloud Computing",
-        "Deep Learning",
+        "SQL",
         "OOPS"
       ]
     },

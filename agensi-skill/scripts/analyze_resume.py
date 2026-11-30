@@ -458,7 +458,7 @@ ROLES = {
                 "Java",
                 "Python",
                 "Data Analytics",
-                "Deep Learning",
+                "SQL",
                 "OOPS"
             ]
         },
@@ -469,7 +469,7 @@ ROLES = {
                 "Machine Learning",
                 "Cloud Computing",
                 "Deep Learning",
-                "OOPS"
+                "SQL"
             ]
         },
         "gail": {
@@ -478,8 +478,7 @@ ROLES = {
                 "Python",
                 "Data Analytics",
                 "Industrial IoT",
-                "Deep Learning",
-                "OOPS"
+                "SQL"
             ]
         },
         "hdfc bank": {
@@ -488,7 +487,7 @@ ROLES = {
                 "Java",
                 "Spring Boot",
                 "Microservices",
-                "Deep Learning",
+                "SQL",
                 "OOPS"
             ]
         },
@@ -498,7 +497,7 @@ ROLES = {
                 "C++",
                 "Network Programming",
                 "5G Technology",
-                "Deep Learning",
+                "Linux",
                 "OOPS"
             ]
         },
@@ -508,7 +507,7 @@ ROLES = {
                 "Java",
                 "Python",
                 "Cloud Computing",
-                "Deep Learning",
+                "SQL",
                 "OOPS"
             ]
         },
@@ -1316,10 +1315,20 @@ def boundary_pattern(term: str) -> str:
     abbreviations are built from.
     """
     if len(term) == 1 and term.isalnum():
-        return r"(?<![\w+#&.])" + re.escape(term) + r"(?![\w+#&]|\.\w)"
+        # Also reject a following full stop, with or without a space after it,
+        # so the initials in "R. K. Sharma" and "Prof. R. Mehta" are not the
+        # R language.
+        return r"(?<![\w+#&.])" + re.escape(term) + r"(?![\w+#&]|\s*\.\s*[A-Za-z])"
     prefix = r"(?<!\w)" if term[0].isalnum() else ""
     suffix = r"(?!\w)" if term[-1].isalnum() else ""
     return prefix + re.escape(term) + suffix
+
+
+_GLUED_HEADING = re.compile(
+    r"\b(SKILLS|TECHNICAL SKILLS|EXPERIENCE|WORK EXPERIENCE|EDUCATION|PROJECTS"
+    r"|CERTIFICATIONS|SUMMARY|ACHIEVEMENTS|LANGUAGES|INTERNSHIPS|OBJECTIVE"
+    r"|PROFILE|PUBLICATIONS|COURSEWORK)(?=[A-Z][a-z])"
+)
 
 
 def normalise_text(text: str) -> str:
@@ -1335,10 +1344,15 @@ def normalise_text(text: str) -> str:
     """
     text = unicodedata.normalize("NFKC", text)
     text = text.translate(dict.fromkeys(map(ord, "‐‑‒–—―−"), "-"))
-    return "".join(
+    text = "".join(
         " " if (ch.isspace() and ch not in "\n\r\t") else ch
         for ch in text
     )
+    # Extraction sometimes loses the break after a section heading, gluing it
+    # to the first entry: "SKILLSPython, Git, Docker" hid Python completely.
+    # Anchored on the literal heading words, and only when the next character
+    # starts a new capitalised word, so it cannot fire inside ordinary text.
+    return _GLUED_HEADING.sub(r"\1\n", text)
 
 
 def mentions(text_lower: str, term: str) -> bool:
@@ -1426,23 +1440,177 @@ ASPIRATION_CUES = (
     "learning about", "started learning", "begun learning", "beginning to learn",
     "would like to learn", "hope to learn", "hoping to learn", "aiming to learn",
     "intend to learn", "keen to learn", "eager to learn", "yet to learn",
-    "next on my list", "up next", "on my radar", "exploring",
-    "interested in", "self-studying", "self studying",
+    "next on my list", "up next", "on my radar",
+    "interested in learning", "self-studying", "self studying",
 )
+
+# These fire only when the skill follows immediately. "Interested in
+# Kubernetes" is an intention; "Interested in infrastructure roles applying
+# Linux, networking and bash" describes work already done, and treating the
+# phrase as a clause-wide cue drove whole resumes to zero.
+WEAK_ASPIRATION_CUES = ("interested in", "exploring", "keen on", "curious about")
+_WEAK_CUE_REACH = 18
 
 # Saying you have not used something must not read as having used it.
 NEGATION_CUES = (
-    "no experience", "not familiar", "unfamiliar with", "never used",
-    "never worked with", "no hands-on", "no hands on", "no exposure",
+    "not familiar", "unfamiliar with", "never used", "never worked with",
     "have not used", "haven't used", "has not used", "do not know",
-    "don't know", "no knowledge of", "without experience", "lacking",
+    "don't know", "yet to use", "yet to work",
+)
+
+# A qualifier between the negative and the noun defeated a plain substring
+# list: "no prior experience with Docker" and "no production experience with
+# Terraform" both read as possession.
+_NEGATION_RE = re.compile(
+    r"\b(no|not|never|without|zero|minimal|limited)\b[^.;!?]{0,28}?"
+    r"\b(experience|exposure|familiar|familiarity|knowledge|hands[- ]?on|background)\b"
 )
 
 
+_BULLET_START = re.compile(r"^\s*([-*•·‣▪●\x7f]|\d+[.)])\s+")
+_CLOSERS = ".!?;:"
+
+
+def is_heading_like(line: str) -> bool:
+    """A short, mostly upper-case row, i.e. a section heading."""
+    probe = line.strip().rstrip(":")
+    if not probe or len(probe.split()) > 5:
+        return False
+    letters = [c for c in probe if c.isalpha()]
+    return bool(letters) and sum(c.isupper() for c in letters) / len(letters) > 0.8
+
+
+# A row is only treated as a continuation when the previous row ends on a word
+# that cannot end a sentence. Anything looser is dangerous: an earlier version
+# folded on "previous row lacks a full stop", which is the normal style of a
+# student CV, and that dragged a "Currently learning" cue onto the rows below
+# it and glued "...rebuilt the dashboard in React" to "Native app work was
+# owned by another team", inventing React Native out of nothing.
+_CONNECTOR_END = frozenset({
+    "the", "a", "an", "and", "or", "with", "in", "of", "to", "for", "on",
+    "at", "by", "from", "using", "via", "into", "across", "through",
+    "including", "plus", "&",
+})
+
+
+def _ends_mid_phrase(line: str) -> bool:
+    words = line.rstrip().rstrip(",;").split()
+    return bool(words) and words[-1].lower() in _CONNECTOR_END
+
+
+def _carries_a_cue(line_lower: str) -> bool:
+    """A row claiming intent or denial must never absorb the row below it."""
+    return (any(cue in line_lower for cue in ASPIRATION_CUES)
+            or any(cue in line_lower for cue in NEGATION_CUES))
+
+
+def fold_wrapped_lines(text: str) -> list:
+    """Join a row onto the previous one only when that row was cut mid-phrase.
+
+    A PDF wraps "Architected and scaled the Terraform platform" after "the",
+    leaving Terraform on a row with no achievement verb. Folding on a trailing
+    connector repairs that, and is narrow enough that it cannot reattach a
+    finished thought to the next one.
+
+    Deliberately conservative: a skill name split across the wrap, such as
+    "Machine" / "Learning", is NOT rejoined here. Recovering it would mean
+    folding rows that end on an ordinary word, and that is exactly what broke
+    the intent guarantee.
+    """
+    folded = []
+    for raw in text.split("\n"):
+        line = raw.rstrip()
+        stripped = line.strip()
+        if not stripped:
+            folded.append("")
+            continue
+        if folded and folded[-1].strip():
+            previous = folded[-1].rstrip()
+            starts_its_own = (
+                bool(_BULLET_START.match(line))
+                or is_skill_list_line(stripped)
+                or is_heading_like(stripped)
+            )
+            if (not starts_its_own
+                    and _ends_mid_phrase(previous)
+                    and not _carries_a_cue(previous.lower())):
+                folded[-1] = previous + " " + stripped
+                continue
+        folded.append(line)
+    return folded
+
+
+def _cue_at_start(line_lower: str) -> bool:
+    """Does the row open by declaring intent or denial?
+
+    "Currently learning: Docker, Kubernetes" puts the cue in a label. The
+    clause scan could not see past the tab or colon that follows, so the
+    skills on that row were credited as held.
+    """
+    head = line_lower[:40]
+    # Weak cues are deliberately excluded: they bind only the words that
+    # follow them, never a whole row. "Interested in infrastructure roles
+    # applying Linux and bash" describes work already done.
+    if not (any(cue in head for cue in ASPIRATION_CUES)
+            or any(cue in head for cue in NEGATION_CUES)
+            or bool(_NEGATION_RE.match(line_lower.strip()))):
+        return False
+    # Only a label governs the whole row. If a sentence ends partway through,
+    # the rest of the row is a separate statement: "I plan to study Docker
+    # next year. I use Python daily." must still credit Python.
+    return "." not in line_lower.rstrip(".")
+
+
+def annotated_lines(text: str):
+    """Yield (line, blocked) for each logical row.
+
+    blocked marks a row whose skills are claimed rather than held, either
+    because the row itself opens with a cue, or because it sits under a
+    heading that does: a 'CURRENTLY LEARNING' section listed four
+    technologies and every one was counted as a skill the candidate had.
+    """
+    section_blocked = False
+    heading = ""
+    for line in fold_wrapped_lines(text):
+        stripped = line.strip()
+        if not stripped:
+            yield line, section_blocked, heading
+            continue
+        if is_heading_like(stripped) or stripped.endswith(":"):
+            heading = stripped.lower()
+            section_blocked = _cue_at_start(heading)
+            yield line, section_blocked, heading
+            continue
+        yield line, section_blocked or _cue_at_start(stripped.lower()), heading
+
+
 def mention_lines(text: str, skill: str):
-    """Yield each line that mentions the skill as a whole word."""
-    for line in text.split("\n"):
+    """Yield each logical line that mentions the skill as a whole word."""
+    for line, _blocked, _heading in annotated_lines(text):
         if mentions(line.lower(), skill):
+            yield line.strip()
+
+
+def soft_skill_claimed(line_lower: str, heading_lower: str) -> bool:
+    """Soft skills are ordinary English, so prose names them by accident.
+
+    A claim needs the word "skill" on the row or on the heading above it.
+    List shape alone is not enough: "B.Des, Communication Design, 2018" is a
+    well-formed three-item row and it is a degree, not a claim to be a
+    communicator.
+    """
+    return "skill" in line_lower or "skill" in heading_lower or "competenc" in heading_lower
+
+
+def evidence_lines(text: str, skill: str, soft: bool = False):
+    """Yield only the mentions that are not governed by a cue."""
+    for line, blocked, heading in annotated_lines(text):
+        if blocked:
+            continue
+        low = line.lower()
+        if soft and not soft_skill_claimed(low, heading):
+            continue
+        if mentions(low, skill):
             yield line.strip()
 
 
@@ -1489,27 +1657,52 @@ def is_aspirational(line_lower: str, skill: str) -> bool:
     back across the full stop in "I plan to study Docker next year. I use
     Python daily." and wrongly discarded Python.
     """
-    return any(
-        any(cue in clause for cue in ASPIRATION_CUES)
-        for clause in _clause_before(line_lower, skill)
-    )
+    for clause in _clause_before(line_lower, skill):
+        if any(cue in clause for cue in ASPIRATION_CUES):
+            return True
+        tail = clause[-_WEAK_CUE_REACH:]
+        if any(cue in tail for cue in WEAK_ASPIRATION_CUES):
+            return True
+    return False
 
 
 def is_negated(line_lower: str, skill: str) -> bool:
     """'Not familiar with Go' is the opposite of a claim to know Go."""
     return any(
-        any(cue in clause for cue in NEGATION_CUES)
+        any(cue in clause for cue in NEGATION_CUES) or _NEGATION_RE.search(clause)
         for clause in _clause_before(line_lower, skill)
     )
 
 
 # Naming someone else's stack is not a claim about your own.
-_THIRD_PARTY_AFTER = frozenset({
-    "team", "teams", "group", "groups", "squad", "squads",
-    "developer", "developers", "engineer", "engineers",
+# Inherently external: whoever this is, it is not the candidate.
+_EXTERNAL_AFTER = frozenset({
     "vendor", "vendors", "consultant", "consultants",
-    "contractor", "contractors", "department",
+    "contractor", "contractors", "agency", "supplier", "suppliers",
 })
+# Ambiguous: "the Java team" is someone else, but "a Python developer" is
+# usually the candidate describing themselves.
+_GROUP_AFTER = frozenset({
+    "team", "teams", "group", "groups", "squad", "squads",
+    "developer", "developers", "engineer", "engineers", "department",
+})
+_THIRD_PARTY_AFTER = _EXTERNAL_AFTER | _GROUP_AFTER
+
+
+# The construction is "<determiner> <skill> <group noun>": "the Java team",
+# "with their React developers". Requiring the determiner matters, because
+# the group noun alone also appears in ordinary sentences where the preceding
+# word is a verb -- "negotiated vendor contracts" is the candidate's own work,
+# not a vendor's.
+# Markers that the group genuinely belongs to somebody else. A bare article is
+# NOT one of them: "worked as a Python developer" is the single most common
+# self-description on a resume, and treating it as third-party erased the
+# candidate's main language and scored them zero.
+_THIRD_PARTY_MARKERS = frozenset({
+    "alongside", "with", "their", "our", "another", "client", "clients",
+    "vendor", "vendors", "partner", "partners", "external", "offshore",
+})
+_SELF_DESCRIPTION = re.compile(r"\b(as|i am|i'm|was|became|hired as|joined as)\s+(a|an|the)?\s*$")
 
 
 def is_third_party(line_lower: str, skill: str) -> bool:
@@ -1520,7 +1713,18 @@ def is_third_party(line_lower: str, skill: str) -> bool:
         after = line_lower[match.end(): match.end() + 32]
         after = re.sub(r"^['’]s\b", "", after.strip()).strip(" -")
         words = after.split()
-        if words and words[0].strip(".,;:") in _THIRD_PARTY_AFTER:
+        if not words:
+            continue
+        follower = words[0].strip(".,;:")
+        if follower in _EXTERNAL_AFTER:
+            return True       # "the Terraform vendor" is never the candidate
+        if follower not in _GROUP_AFTER:
+            continue
+        before = line_lower[:match.start()]
+        if _SELF_DESCRIPTION.search(before):
+            continue          # "worked as a python developer" is the candidate
+        recent = [w.strip(".,;:") for w in before.split()[-4:]]
+        if any(word in _THIRD_PARTY_MARKERS for word in recent):
             return True
     return False
 
@@ -1528,7 +1732,12 @@ def is_third_party(line_lower: str, skill: str) -> bool:
 # Taxonomy entries that are also ordinary English words or non-technical
 # abbreviations. They are credited only on a line that is clearly about
 # technology.
-AMBIGUOUS_TERMS = {"c", "r", "go", "cv", "ml", "dl", "play", "assembly", "excel"}
+AMBIGUOUS_TERMS = {
+    "c", "r", "go", "cv", "ml", "dl", "play", "assembly", "excel",
+    # "bootstrap confidence intervals" is standard statistics vocabulary and
+    # appeared in a publications list, which then granted CSS by implication.
+    "bootstrap",
+}
 
 _AMBIGUOUS_CONTEXT = (
     "skill", "language", "programming", "tech stack", "technolog",
@@ -1539,9 +1748,13 @@ _USAGE_PREFIX = (" in", " using", " with", " via")
 
 
 def ambiguous_has_context(line_lower: str, term: str) -> bool:
-    """Is this line about technology, rather than mentioning the word in passing?"""
-    if is_skill_list_line(line_lower):
-        return True
+    """Is this line about technology, rather than mentioning the word in passing?
+
+    List shape alone is not enough. "Lysis buffer: 50 mM Tris, 2 ml EDTA,
+    10 ml glycerol" is a perfectly well-formed three-item row, and accepting
+    it turned millilitres into machine learning on a wet-lab CV. An explicit
+    technical cue is required instead.
+    """
     if any(cue in line_lower for cue in _AMBIGUOUS_CONTEXT):
         return True
     for match in re.finditer(boundary_pattern(term), line_lower):
@@ -1558,25 +1771,28 @@ def has_evidence(text: str, term: str) -> bool:
     it, "plan to study Docker next" satisfied a Docker requirement even though
     extract_skills had correctly refused to report Docker as a skill.
     """
-    for line in mention_lines(text, term):
+    ambiguous = term in AMBIGUOUS_TERMS
+    soft = term in set(SKILLS.get("soft", ()))
+    for line in evidence_lines(text, term, soft=soft):
         low = line.lower()
+        if ambiguous and not ambiguous_has_context(low, term):
+            # extract_skills gates these; requirement matching has to as well,
+            # or "I excel at spreadsheets" satisfies an Excel requirement that
+            # detected_skills correctly refused.
+            continue
         if (not is_aspirational(low, term)
                 and not is_negated(low, term)
                 and not is_third_party(low, term)):
             return True
 
-    # A multi-word requirement can be split by a hard line wrap, which
-    # mention_lines cannot see because it works one physical row at a time.
-    # Fall back to the flattened text, then re-check that the wrapped region
-    # is not an intention or a denial.
-    if " " in term:
-        flat = " ".join(text.split()).lower()
-        if mentions(flat, term):
-            for clause in _clause_before(flat, term):
-                if (any(cue in clause for cue in ASPIRATION_CUES)
-                        or any(cue in clause for cue in NEGATION_CUES)):
-                    return False
-            return True
+    # There is deliberately no whole-document fallback here. An earlier
+    # version flattened the entire resume so a multi-word requirement split by
+    # a wrap could still match, and that let ANY two adjacent words across ANY
+    # line break satisfy a requirement: a row ending "...rebuilt it in React"
+    # followed by "Native app work was owned by another team" satisfied a
+    # React Native requirement. Rows cut mid-phrase are already rejoined by
+    # fold_wrapped_lines; anything beyond that invents adjacency the document
+    # does not contain.
     return False
 
 
@@ -1627,7 +1843,7 @@ def extract_skills(text: str, taxonomy: dict) -> list:
             lines = []
             for term in terms:
                 ambiguous = term in AMBIGUOUS_TERMS
-                for line in mention_lines(text, term):
+                for line in evidence_lines(text, term, soft=(category == "soft")):
                     # 'ml' is millilitres on a wet-lab CV, 'cv' is the document
                     # itself, 'r' is the R&D team. Gate per term, not per
                     # skill, so the shorthand is checked even when the
@@ -1647,15 +1863,6 @@ def extract_skills(text: str, taxonomy: dict) -> list:
             if not evidence:
                 # Every mention was an intention, a denial, or someone else's.
                 continue
-            if category == "soft":
-                # Soft skills are ordinary English words, so prose mentions them
-                # by accident: "Electronics and Communication Engineering" is a
-                # degree, and "writing SQL assertions" is not a writing skill.
-                # Require a skills list, or the word "skill" on the same line.
-                evidence = [ln for ln in evidence
-                            if is_skill_list_line(ln) or "skill" in ln.lower()]
-                if not evidence:
-                    continue
             results.append({
                 "skill": skill,
                 "category": category,
@@ -1666,8 +1873,35 @@ def extract_skills(text: str, taxonomy: dict) -> list:
                     key=LEVEL_ORDER.index,
                 ) if category == "technical" else "n/a"),
             })
+    results = drop_subsumed_skills(results, text.lower())
     results.sort(key=lambda r: (-r["mentions"], r["skill"]))
     return results
+
+
+def drop_subsumed_skills(results: list, text_lower: str) -> list:
+    """Remove a skill that only ever appeared inside a longer skill's name.
+
+    "Spring Boot" written once reported both 'spring' and 'spring boot', and
+    "React Native" reported both 'react' and 'react native', which reads as
+    two skills where the resume claims one. A shorter name is kept whenever it
+    also occurs somewhere on its own.
+    """
+    names = [r["skill"] for r in results]
+    redundant = set()
+    for short in names:
+        for long in names:
+            if short == long or short in redundant:
+                continue
+            if not phrase_contains(long.split(), short.split()):
+                continue
+            spans = [m.span() for m in re.finditer(boundary_pattern(long), text_lower)]
+            stands_alone = any(
+                not any(start <= m.start() and m.end() <= end for start, end in spans)
+                for m in re.finditer(boundary_pattern(short), text_lower)
+            )
+            if not stands_alone:
+                redundant.add(short)
+    return [r for r in results if r["skill"] not in redundant]
 
 
 # --------------------------------------------------------------------------
@@ -1758,6 +1992,33 @@ def implied_by(skill: str, _seen=None) -> set:
     return seen
 
 
+def word_form_variants(term: str):
+    """A noun requirement, plus the verb forms a resume actually writes.
+
+    Adverts ask for "Negotiation" and "Stakeholder Management"; resumes say
+    "Negotiated vendor contracts" and "Managed a team of six". Without this a
+    candidate in HR, law or teaching was told the skills that are their job
+    were gaps. Requirement side only, so the taxonomy is untouched.
+    """
+    yield term
+    head, _, last = term.rpartition(" ")
+    prefix = f"{head} " if head else ""
+    for base, cut, endings in (
+        # No bare stem for "-ation": "presentation" would yield "present",
+        # and every resume carries "2021 - present" in a date range, which
+        # handed out a free Presentation match.
+        ("ation", 5, ("ed", "ing")),
+        ("ion", 3, ("e", "ed", "ing")),
+        ("ment", 4, ("", "d", "s")),
+    ):
+        if last.endswith(base) and len(last) > cut + 2:
+            stem = last[:-cut]
+            for ending in endings:
+                yield prefix + stem + ending
+            if base == "ment" and stem.endswith("e"):
+                yield prefix + stem[:-1] + "ing"
+
+
 def requirement_met(requirement: str, candidate_skills: list, text_lower: str, aliases: dict) -> tuple:
     """Decide whether a requirement is met, and say what satisfied it.
 
@@ -1777,8 +2038,9 @@ def requirement_met(requirement: str, candidate_skills: list, text_lower: str, a
 
     raw = " ".join(requirement.strip().lower().split())
     for base in {raw, normalise(requirement, aliases)}:
-        if any(has_evidence(text_lower, variant) for variant in number_variants(base)):
-            return True, ""
+        for stem in word_form_variants(base):
+            if any(has_evidence(text_lower, variant) for variant in number_variants(stem)):
+                return True, ""
 
     target = normalise(requirement, aliases)
     for candidate in candidate_skills:
@@ -1789,6 +2051,18 @@ def requirement_met(requirement: str, candidate_skills: list, text_lower: str, a
 
 
 def analyse_gap(candidate_skills: list, requirements: list, aliases: dict, resume_text: str = "") -> dict:
+    # An advert pasted as "Machine Learning (ML)" or a list with a repeated
+    # entry used to inflate the denominator and emit the same roadmap step
+    # twice. Collapse on the normalised form, keeping the first spelling.
+    seen, unique = set(), []
+    for requirement in requirements:
+        key = normalise(requirement, aliases)
+        if key in seen:
+            continue
+        seen.add(key)
+        unique.append(requirement)
+    requirements = unique
+
     text_lower = resume_text.lower()
     found, missing, via = [], [], {}
     for requirement in requirements:
@@ -1831,26 +2105,20 @@ def build_roadmap(missing: list, resources: dict, aliases: dict) -> list:
     roadmap = []
     for index, skill in enumerate(ordered, start=1):
         entry = resources.get("skills", {}).get(normalise(skill, aliases))
-        if entry:
-            roadmap.append({
-                "step": index,
-                "skill": skill,
-                "estimated_weeks": entry.get("weeks"),
-                "why": entry.get("why"),
-                "resources": entry.get("resources", []),
-                "practice": entry.get("practice"),
-            })
-        else:
-            roadmap.append({
-                "step": index,
-                "skill": skill,
-                "estimated_weeks": None,
-                "why": None,
-                "resources": [],
-                "practice": None,
-                "guidance": "No study plan ships for this skill. Treat it as a gap "
-                            "to research, not as a measured estimate.",
-            })
+        # Every entry carries the same keys, so a consumer can read them
+        # without checking which shape it got.
+        roadmap.append({
+            "step": index,
+            "skill": skill,
+            "estimated_weeks": entry.get("weeks") if entry else None,
+            "why": entry.get("why") if entry else None,
+            "resources": entry.get("resources", []) if entry else [],
+            "practice": entry.get("practice") if entry else None,
+            "guidance": None if entry else (
+                "No study plan ships for this skill. Treat it as a gap to "
+                "research, not as a measured estimate."
+            ),
+        })
     return roadmap
 
 
@@ -1881,7 +2149,9 @@ def render_markdown(report: dict) -> str:
         for step in report["roadmap"]:
             weeks = step.get("estimated_weeks")
             heading = f"### {step['step']}. {step['skill']}"
-            lines.append(heading + (f" ({weeks} weeks)" if weeks else ""))
+            if weeks:
+                heading += f" ({weeks} week{'s' if weeks != 1 else ''})"
+            lines.append(heading)
             if step.get("why"):
                 lines.append(step["why"])
             if step.get("guidance"):
@@ -1894,7 +2164,11 @@ def render_markdown(report: dict) -> str:
             lines.append("")
 
     lines += ["", "## Skills detected in your resume", ""]
-    for s in report["detected_skills"][:30]:
+    if not report["detected_skills"]:
+        # Previously this heading was followed by nothing at all, while the
+        # other two sections said "_none yet_".
+        lines.append("- _no recognised skills detected_")
+    for s in report["detected_skills"]:
         suffix = f" ({s['proficiency']})" if s["proficiency"] != "n/a" else ""
         lines.append(f"- {s['skill']}{suffix}")
     return "\n".join(lines)

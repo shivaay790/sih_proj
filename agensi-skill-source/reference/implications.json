@@ -1,0 +1,158 @@
+{
+  "_comment": "Which skill demonstrates which other skill. One-directional: PostgreSQL demonstrates SQL, never the reverse. The caller extends this per request.",
+  "implies": {
+    "angular": [
+      "html",
+      "javascript"
+    ],
+    "aws": [
+      "cloud computing"
+    ],
+    "azure": [
+      "cloud computing"
+    ],
+    "bash": [
+      "linux"
+    ],
+    "bitbucket": [
+      "git"
+    ],
+    "bootstrap": [
+      "css"
+    ],
+    "deep learning": [
+      "machine learning"
+    ],
+    "django": [
+      "python"
+    ],
+    "express": [
+      "node.js"
+    ],
+    "fastapi": [
+      "python"
+    ],
+    "flask": [
+      "python"
+    ],
+    "gcp": [
+      "cloud computing"
+    ],
+    "github": [
+      "git"
+    ],
+    "gitlab": [
+      "git"
+    ],
+    "google cloud": [
+      "cloud computing"
+    ],
+    "hibernate": [
+      "java"
+    ],
+    "jquery": [
+      "javascript"
+    ],
+    "keras": [
+      "deep learning",
+      "python"
+    ],
+    "kubernetes": [
+      "docker"
+    ],
+    "laravel": [
+      "php"
+    ],
+    "mariadb": [
+      "sql"
+    ],
+    "matplotlib": [
+      "data visualization",
+      "python"
+    ],
+    "ms project": [
+      "project management"
+    ],
+    "mysql": [
+      "sql"
+    ],
+    "next.js": [
+      "react"
+    ],
+    "node.js": [
+      "javascript"
+    ],
+    "numpy": [
+      "python"
+    ],
+    "oracle": [
+      "sql"
+    ],
+    "pandas": [
+      "python"
+    ],
+    "postgresql": [
+      "sql"
+    ],
+    "power bi": [
+      "data visualization"
+    ],
+    "primavera p6": [
+      "project management"
+    ],
+    "pytorch": [
+      "deep learning",
+      "python"
+    ],
+    "rails": [
+      "ruby"
+    ],
+    "react": [
+      "html",
+      "javascript"
+    ],
+    "react native": [
+      "react"
+    ],
+    "scikit-learn": [
+      "machine learning",
+      "python"
+    ],
+    "selenium": [
+      "testing"
+    ],
+    "spring": [
+      "java"
+    ],
+    "spring boot": [
+      "java"
+    ],
+    "sqlite": [
+      "sql"
+    ],
+    "svelte": [
+      "html",
+      "javascript"
+    ],
+    "tableau": [
+      "data visualization"
+    ],
+    "tailwind css": [
+      "css"
+    ],
+    "tensorflow": [
+      "deep learning",
+      "python"
+    ],
+    "terraform": [
+      "cloud computing"
+    ],
+    "typescript": [
+      "javascript"
+    ],
+    "vue": [
+      "html",
+      "javascript"
+    ]
+  }
+}

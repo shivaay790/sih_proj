@@ -1,141 +1,206 @@
 ---
 name: Resume skill gap analyzer
-description: Compares a resume against a target role or company's requirements and returns the skills already matched, the gaps remaining, and a prioritised learning roadmap with free resources and a practice task for each gap. Runs offline, deterministically, with no API key and no account.
+description: Compares a resume against any target role and returns the requirements already met, the gaps remaining, and a prioritised learning roadmap. You read the resume; a bundled script adjudicates what you found under fixed rules, so the verdict is consistent rather than improvised. Works for any field, not a fixed list of technologies.
 ---
 
 # Resume skill gap analyzer
 
-Turns a resume and a target role into an honest answer to one question: **what is missing, and in what order should it be learned?**
+Turns a resume and a target into an honest answer to one question: **what is
+missing, and in what order should it be learned?**
 
-The analysis is deterministic. The same resume and the same target always produce the same report, so a candidate can re-run it after a month of study and see exactly what moved.
+The work is split. You read the resume and decide what it demonstrates,
+because that needs judgement and works in any field, any language and any
+layout. The bundled script then judges what you found against fixed rules,
+because consistency is what a reader is actually paying for: the same
+analysis must not come out differently depending on how the question was
+phrased.
 
 ## When to use this skill
 
-Use it when someone asks any of these:
-
 - "Am I ready to apply for this role?"
-- "What should I learn next to get a backend / data / ML internship?"
-- "Compare my CV against this job's requirements."
+- "What should I learn next to get a backend / data / design / finance job?"
+- "Compare my CV against this job advert."
 - "Build me a study plan for the next three months."
 - "Which of these companies am I closest to qualifying for?"
 
-Do not use it to rewrite or format a resume. It reads a resume; it does not produce one.
+Not for rewriting or formatting a resume. This reads one; it does not produce
+one.
 
-## Quickstart
+## How to run it
 
-The resume must be plain text. If you have a PDF or DOCX, extract its text first with whatever tool you already have, then pass the text.
+### Step 1 - read the resume
 
-```bash
-python scripts/analyze_resume.py --resume resume.txt --role "backend engineer" --format markdown
-```
+Read the whole document first. Work out what the person actually does, not
+just which words appear.
 
-Pipe text in instead of passing a file:
+### Step 2 - list the target's requirements
 
-```bash
-cat resume.txt | python scripts/analyze_resume.py --role "data scientist"
-```
-
-Compare against requirements copied straight from a job advert:
+Prefer the real advert if the user supplied one: take its requirements
+verbatim, in the order it lists them. Otherwise use one of the built-in
+profiles, which you can list with:
 
 ```bash
-python scripts/analyze_resume.py --resume resume.txt \
-  --requirements "Python,Django,PostgreSQL,Docker,AWS" \
-  --requirements-label "Acme backend internship" \
-  --format markdown
+python scripts/adjudicate.py --profiles
 ```
 
-`--format json` is the default and is the right choice when you intend to post-process the result. `--format markdown` produces a report that can be shown to a person as-is.
+If neither exists, derive a reasonable requirement list for the role yourself
+and say in your reply that you did.
 
-## Choosing a target
+### Step 3 - classify every relevant skill
 
-Pass either `--role` or `--requirements`. If both are given, `--requirements` wins.
+For each skill the resume touches, decide one `status`. This is the most
+important judgement you make, and it is why the result can be trusted:
 
-`--role` accepts any key from `reference/roles.json`. Twelve are generic role archetypes:
+| status | use when |
+| --- | --- |
+| `held` | The resume shows the person can do this |
+| `learning` | They say they are studying it, plan to, or are interested in learning it |
+| `denied` | They explicitly say they lack it: "no experience with Kubernetes" |
+| `third_party` | It belongs to someone else: "worked alongside the Java team" |
+| `unclear` | Named with nothing behind it and you genuinely cannot tell |
 
-`backend engineer`, `frontend engineer`, `full stack engineer`, `data analyst`, `data scientist`, `machine learning engineer`, `devops engineer`, `mobile engineer`, `qa engineer`, `cloud engineer`, `cybersecurity analyst`, `embedded engineer`
+Only `held` can satisfy a requirement. Everything else is reported back to
+the reader with the reason, so nothing disappears silently.
 
-Nine more are company internship profiles drawn from published Indian listings: `asian paints`, `dell technologies`, `gail`, `hdfc bank`, `nokia`, `wipro`, `google india`, `microsoft india`, `shirke construction`. Treat these as representative starting points rather than official postings, and prefer `--requirements` when you have the actual advert text.
+Judgement notes that matter, learned from real resumes:
 
-An unknown role key produces an error listing every valid key, so when the user names a role you do not recognise, run it once and read the list back.
+- **A job title is the candidate's own.** "Worked as a Python developer" is
+  `held`. "Worked alongside the Java team" is `third_party`.
+- **An objective is not an intention.** "Interested in infrastructure roles
+  applying Linux and bash" describes what they already do. "Interested in
+  Kubernetes" is `learning`.
+- **Watch ordinary words.** "CV updated on request" is not computer vision.
+  "2 ml buffer" is not machine learning. "the R&D team" is not the R
+  language. "2021 - present" is not presentation skills. The C in "M.C.A." is
+  not the C language.
+- **A heading governs its section.** Everything under "CURRENTLY LEARNING" is
+  `learning`, whatever the rows say.
+- **Prefer the specific name.** If the resume says PostgreSQL, send
+  PostgreSQL, not SQL. The script knows PostgreSQL demonstrates SQL and will
+  say so in the report. Sending SQL throws that evidence away.
 
-To compare one resume against several targets, run the script once per target and present the match percentages together. The candidate usually wants to know which target is closest, not just whether one is reachable.
+Give each skill a `proficiency` where the resume supports one, and an
+`evidence` string quoting or paraphrasing the line you took it from. Evidence
+is what lets the reader check you.
+
+- `listed` - named in a skills list with nothing behind it anywhere
+- `beginner` - coursework, a tutorial, "familiar with"
+- `intermediate` - built, wrote, shipped, maintained
+- `advanced` - designed, scaled, owned, migrated
+- `expert` - architected, led, maintainer of
+
+`listed` is the useful one. A wall of `listed` skills is usually the most
+informative thing in a report, so do not inflate it.
+
+### Step 4 - adjudicate
+
+Send what you found as JSON on stdin:
+
+```bash
+python scripts/adjudicate.py --format markdown <<'JSON'
+{
+  "target": "Backend Engineer",
+  "requirements": ["Python", "SQL", "Docker", "Git", "Kubernetes"],
+  "skills": [
+    {"name": "Python", "status": "held", "proficiency": "advanced",
+     "evidence": "Built and scaled the reporting services"},
+    {"name": "PostgreSQL", "status": "held", "proficiency": "intermediate",
+     "evidence": "Ran the reporting database for two years"},
+    {"name": "Git", "status": "held", "proficiency": "listed",
+     "evidence": "Named in the skills list"},
+    {"name": "Docker", "status": "learning",
+     "evidence": "Says currently learning Docker"},
+    {"name": "Kubernetes", "status": "denied",
+     "evidence": "Says no experience with Kubernetes"}
+  ]
+}
+JSON
+```
+
+Use `--format json` instead when you want to post-process the result.
+
+### Step 5 - present it
+
+Show the report. Then add what only you can: which gaps are quick wins, which
+matter most for this particular person, and whether they should apply now
+anyway. A match percentage on its own is not advice.
+
+Useful framing:
+
+- below ~40%, the target is a few months away and the roadmap is the path
+- 40-70%, they are a plausible applicant who should close the top gap and
+  apply anyway, because requirement lists are wishes rather than filters
+- above ~70%, apply now and study during the hiring process
+
+## Extending it for the domain in front of you
+
+The script ships a curated starting set, not a closed world. Any skill or
+requirement name is accepted whether or not it has heard of it.
+
+When a relationship matters for this resume and the script would not know it,
+pass it in. `implications` means "holding the key demonstrates the values":
+
+```json
+"implications": {
+  "snowflake": ["sql", "data warehousing"],
+  "xero": ["bookkeeping"],
+  "revit": ["bim", "cad"]
+}
+```
+
+Keep these conservative: only a relationship a reasonable interviewer would
+accept as evidence. They are one-directional by design. Snowflake
+demonstrates SQL; SQL demonstrates nothing about Snowflake.
+
+## What the script guarantees
+
+These hold no matter how the question was phrased, which is the point of
+having a script at all:
+
+1. Only a `held` skill can satisfy a requirement.
+2. A general skill never satisfies a more specific one. React does not cover
+   React Native; SQL does not cover SQL Server.
+3. Implication runs one way only.
+4. Scoring, ordering and tie-breaks are deterministic. The same JSON always
+   produces the same report, byte for byte.
+5. Duplicate requirements collapse, so an advert written "Machine Learning
+   (ML)" is not counted twice.
+6. A gap with no curated study plan is reported as having none, rather than
+   being given an invented estimate.
 
 ## What comes back
 
-The JSON report has four parts:
+- `gap` - requirements total, matched, `matched_via`, missing, match percentage
+- `roadmap` - gaps ordered by employer demand, each with a week estimate, why
+  it matters, free resources and a practice task, where the curated set knows
+  the skill
+- `skills_counted` - what was accepted, with proficiency and evidence
+- `skills_excluded` - what was not, and why
 
-- `target` — the human-readable name of what was compared against.
-- `gap` — `requirements_total`, `matched`, `missing`, `match_percentage`, and `matched_via`.
-- `roadmap` — the missing skills ordered by how often employers ask for them, each with an estimated number of weeks, a reason it matters, free resources, and a concrete practice task.
-- `detected_skills` — every known skill found in the resume, with a mention count and an inferred proficiency.
+`matched_via` is worth surfacing: it names the skill that satisfied a
+requirement indirectly, so an indirect match never has to be taken on trust.
 
-`matched_via` is worth surfacing to the candidate. A requirement can be met indirectly: PostgreSQL demonstrates SQL, React demonstrates JavaScript and HTML, PyTorch demonstrates deep learning and therefore machine learning. When that happens the report says which skill satisfied it, so nobody has to take the match on trust. The markdown rendering shows it as `- SQL _(via postgresql)_`.
+## Where it stops
 
-Implication runs one way only. PostgreSQL demonstrates SQL; SQL does not demonstrate PostgreSQL.
+- The judgement is yours. The script enforces consistency; it cannot tell
+  whether you read the resume correctly. Quote evidence so the reader can
+  check.
+- Proficiency is a rough signal, not an assessment.
+- The curated roadmap covers common technical skills. Outside that it will
+  correctly say it has no study plan, and the useful next step is for you to
+  suggest one.
+- Built-in company profiles are illustrative starting points, not official
+  postings. Prefer the live advert.
+- This compares stated skills against stated requirements. It cannot tell
+  anyone whether a candidate can do the job, and must not be presented as
+  though it can.
 
-Proficiency is one of `listed`, `beginner`, `intermediate`, `advanced` or `expert`. **`listed` is the important one**: it means the resume names the skill in a comma-separated list and offers no evidence for it anywhere. Treat a wall of `listed` skills as a claim, not a demonstration — it is usually the most informative thing in the report.
-
-Ordering matters: the roadmap is sorted by demand, not by the order the requirements happened to appear. A candidate missing both Kubernetes and SQL is told to learn SQL first.
-
-## How matching works, and why it is strict
-
-Skills are matched on whole words, never substrings. This is deliberate:
-
-- `Java` does not match `JavaScript`
-- `R` does not match `React`
-- `C` does not match `C++`
-- `SQL` inside `PostgreSQL` is not counted as a separate SQL mention
-
-Substring matching inflates a candidate's apparent match percentage and produces study plans that skip things they genuinely cannot do. Multi-word skills still match as contiguous phrases, so `machine learning` matches `machine learning engineer`.
-
-Common abbreviations are recognised in the resume itself as well as in comparisons, so `ML`, `NLP`, `K8s`, `OOPS`, `JS`, `postgres`, `sklearn`, `node` and `golang` all resolve to their canonical skill. A CV written as `python/django/postgres dev` yields PostgreSQL, and therefore SQL.
-
-Intent is not achievement. "I want to learn Kubernetes" and "currently studying Docker" are read as gaps, not skills, and they cannot satisfy a requirement. Only the clause a skill appears in is used to judge this, so "I plan to study Docker next year. I use Python daily." still credits Python, and a flattened two-column layout cannot let one column's "currently learning" delete the other column's real work.
-
-Denials and other people's stacks are excluded too. "Not familiar with Go" and "worked alongside the Java team" are not claims about the candidate.
-
-A general skill never satisfies a more specific requirement. React is not React Native, SQL is not SQL Server, AWS is not AWS Lambda. The containment runs one way: a candidate's `react native` satisfies a `React` requirement, never the reverse.
-
-Ordinary words that happen to be technologies are only credited on a line that is actually about technology. "CV updated on request" is not computer vision, "5 ml buffer" is not machine learning, "the R&D team" is not R, and the C in "M.C.A." or "C++" is not the C language.
-
-Text is normalised before matching, because PDF and DOCX extraction emits non-breaking spaces and Unicode dashes that otherwise make every multi-word skill name invisible.
-
-## Interpreting the result for the user
-
-A match percentage on its own is not advice. When presenting the report:
-
-- Below roughly 40%, the honest framing is that this target is a few months away, and the roadmap is the path rather than a checklist to rush.
-- Between 40% and 70%, the candidate is a plausible applicant who should close the top one or two gaps and apply anyway, since requirement lists are usually wishes rather than filters.
-- Above 70%, tell them to apply now and treat the remaining gaps as study during the hiring process.
-
-Say which gaps are quick wins. `Git` and `Bash` take a week each; `Data Structures` and `Deep Learning` take two months. A candidate reading a flat list cannot see that difference, and the `estimated_weeks` field exists so you can point it out.
-
-## Optional: richer output with a language model
-
-The script itself makes no network calls and reads no environment variables, so it works with no credentials of any kind.
-
-If you as the agent already have model access, you can add value on top of the report by writing a tailored summary paragraph, rephrasing the roadmap for the candidate's experience level, or drafting bullet points that evidence the matched skills. Do that from the script's JSON output. The script does not need and will not use an API key.
-
-## Files in this skill
+## Files
 
 | Path | Purpose |
 | --- | --- |
-| `scripts/analyze_resume.py` | Everything. Python 3.8+, standard library only, no third-party packages, no sibling files. |
+| `scripts/adjudicate.py` | The adjudicator. Python 3.8+, standard library only, no network, no API key |
 
-The script is deliberately self-contained: it is run alone from a temporary file, so it cannot read anything shipped beside it. All three datasets are embedded in it as plain dictionaries near the top:
-
-- `SKILLS` — 230 skills across technical, soft and language categories, plus the alias table.
-- `SKILL_IMPLIES` — the implication graph: which skills demonstrate which others.
-- `ROLES` — 21 target requirement sets.
-- `LEARNING_RESOURCES` — free resources, week estimates, the demand ranking that orders the roadmap, and a practice task per skill.
-
-To add a role or a skill, edit the matching dictionary directly. No other file needs to change.
-
-## Limitations worth stating up front
-
-- `detected_skills` only lists the 203 skills in `reference/skills.json`, so a niche technology will be absent from that section even when the resume mentions it. Gap analysis is not limited this way: a requirement also counts as met when its own wording appears in the resume, so targets can name things the taxonomy has never heard of. Add a skill to the taxonomy if you want it to appear in `detected_skills` with a proficiency.
-- Proficiency is inferred from the wording on the line a skill appears on. It is a rough signal, not an assessment, and it cannot see work the resume does not describe. A skill graded `listed` may well be the candidate's strongest; it only means the resume gives no evidence either way.
-- The implication graph is hand-curated and deliberately conservative. It covers the common cases (database to SQL, framework to language, Kubernetes to Docker) and will miss a relationship it has never been told about.
-- It reads plain text only. PDF and DOCX must be converted first.
-- Company requirement sets are illustrative. Real adverts change; prefer `--requirements` with the live text.
-- It measures stated skills against stated requirements. It cannot judge whether the candidate can actually do the work, and should not be presented to the user as if it could.
+The curated aliases, implication graph, role profiles and learning resources
+are embedded in that one file, because a script runs on its own and cannot
+read anything shipped beside it.

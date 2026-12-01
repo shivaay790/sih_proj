@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
-"""Generate the listing cover screenshot for the Resume Skill Gap Analyzer.
+"""Generate the listing cover screenshot.
 
-Shows a real report, with the two behaviours that distinguish the skill called
-out: a requirement met indirectly (PostgreSQL proving SQL), and a skill the
-resume only intends to learn being kept out of the matches.
+Shows a real adjudicated report, with the three behaviours that distinguish
+the skill called out: a requirement met indirectly, skills the candidate is
+still learning being kept out of the matches, and the false positives the
+agent ruled out being reported rather than silently dropped.
 
     python make_screenshot.py
 
-Writes dist/screenshot-cover.png at 1600x1000.
+Writes dist/screenshot-cover.png at 1600x940.
 """
 from __future__ import annotations
 
@@ -26,6 +27,7 @@ CARD_EDGE = (36, 52, 82)
 ACCENT = (56, 189, 248)
 GREEN = (74, 222, 128)
 AMBER = (251, 191, 36)
+MUTED_ROW = (148, 163, 184)
 TEXT = (219, 231, 247)
 DIM = (130, 150, 180)
 
@@ -34,120 +36,105 @@ def font(name: str, size: int) -> ImageFont.FreeTypeFont:
     return ImageFont.truetype(str(FONTS / name), size)
 
 
-MONO = lambda s: font("CascadiaCode.ttf", s)
-UI = lambda s: font("segoeui.ttf", s)
-UI_SB = lambda s: font("seguisb.ttf", s)
-
-
 def build() -> Image.Image:
     img = Image.new("RGB", (W, H), BG)
     d = ImageDraw.Draw(img)
+    mono, small = font("CascadiaCode.ttf", 20), font("CascadiaCode.ttf", 18)
+    ui, ui_sb = font("segoeui.ttf", 17), font("seguisb.ttf", 19)
 
-    # ---- window card -------------------------------------------------
-    card = (56, 96, W - 56, H - 58)
+    d.text((56, 30), "Resume Skill Gap Analyzer", font=font("seguisb.ttf", 34), fill=TEXT)
+    d.text((56, 70), "You read the resume. The script judges it the same way every time.",
+           font=font("segoeui.ttf", 19), fill=DIM)
+
+    card = (56, 112, W - 56, H - 46)
     d.rounded_rectangle(card, radius=18, fill=CARD, outline=CARD_EDGE, width=2)
-
-    # chrome
-    d.rounded_rectangle((card[0], card[1], card[2], card[1] + 52),
-                        radius=18, fill=(23, 35, 60))
-    d.rectangle((card[0], card[1] + 34, card[2], card[1] + 52), fill=(23, 35, 60))
+    d.rounded_rectangle((card[0], card[1], card[2], card[1] + 50), radius=18, fill=(23, 35, 60))
+    d.rectangle((card[0], card[1] + 32, card[2], card[1] + 50), fill=(23, 35, 60))
     for i, colour in enumerate([(239, 108, 108), (240, 196, 92), (106, 211, 128)]):
-        d.ellipse((card[0] + 24 + i * 26, card[1] + 19,
-                   card[0] + 36 + i * 26, card[1] + 31), fill=colour)
-    d.text((card[0] + 124, card[1] + 15), "resume-skill-gap-analyzer",
-           font=UI(17), fill=DIM)
+        d.ellipse((card[0] + 24 + i * 26, card[1] + 18,
+                   card[0] + 36 + i * 26, card[1] + 30), fill=colour)
+    d.text((card[0] + 124, card[1] + 14), "resume-skill-gap-analyzer", font=ui, fill=DIM)
 
-    # ---- heading above the card --------------------------------------
-    d.text((56, 34), "Resume Skill Gap Analyzer", font=UI_SB(34), fill=TEXT)
-    d.text((56, 72), "Deterministic. Offline. No API key.", font=UI(19), fill=DIM)
+    x, y = card[0] + 44, card[1] + 86
 
-    # ---- report body -------------------------------------------------
-    x = card[0] + 44
-    y = card[1] + 92
-    mono, mono_s = MONO(21), MONO(19)
-
-    def line(text="", colour=TEXT, f=None, dy=30, indent=0):
+    def row(text="", colour=TEXT, f=None, dy=28, indent=0):
         nonlocal y
         if text:
             d.text((x + indent, y), text, font=f or mono, fill=colour)
         y += dy
 
-    line("$ analyze_resume.py --resume arjun_mehta.txt --role \"backend engineer\"",
-         DIM, mono_s, 44)
+    row("Skill gap report: DevOps Engineer", TEXT, font("CascadiaCode.ttf", 25), 38)
+    heading = font("CascadiaCode.ttf", 22)
+    d.text((x, y), "Match: 62.5%", font=heading, fill=ACCENT)
+    d.text((x + d.textlength("Match: 62.5%", font=heading) + 22, y + 2),
+           "(5 of 8 requirements)", font=small, fill=DIM)
+    y += 46
 
-    line("Skill gap report: Backend Engineer", TEXT, MONO(26), 40)
-    match_font = MONO(23)
-    d.text((x, y), "Match: 50.0%", font=match_font, fill=ACCENT)
-    d.text((x + d.textlength("Match: 50.0%", font=match_font) + 22, y + 2),
-           "(4 of 8 requirements)", font=mono_s, fill=DIM)
-    y += 52
-
-    line("Requirements you already meet", GREEN, MONO(21), 34)
-    for item, note in [("Python", None), ("SQL", "(via postgresql)"),
-                       ("REST APIs", None), ("Git", None)]:
+    row("Requirements you already meet", GREEN, font("CascadiaCode.ttf", 20), 32)
+    for name, note in [("Linux", None), ("Docker", None), ("CI/CD", "(via Jenkins)"),
+                       ("Bash", None), ("Git", None)]:
         d.text((x + 26, y), "+", font=mono, fill=GREEN)
-        d.text((x + 56, y), item, font=mono, fill=TEXT)
+        d.text((x + 54, y), name, font=mono, fill=TEXT)
         if note:
-            d.text((x + 56 + 11 * len(item) + 14, y), note, font=mono_s, fill=ACCENT)
-        y += 30
-    y += 18
-
-    line("Gaps to close", AMBER, MONO(21), 34)
-    for item in ["Docker", "Data Structures", "Algorithms", "Linux"]:
-        d.text((x + 26, y), "-", font=mono, fill=AMBER)
-        d.text((x + 56, y), item, font=mono, fill=TEXT)
-        y += 30
-    y += 18
-
-    line("Learning roadmap", ACCENT, MONO(21), 34)
-    for num, skill, weeks, src in [
-        ("1.", "Data Structures", "6 weeks", "NPTEL"),
-        ("2.", "Algorithms", "6 weeks", "NPTEL"),
-        ("3.", "Linux", "2 weeks", "Linux Journey"),
-        ("4.", "Docker", "2 weeks", "Docker docs"),
-    ]:
-        d.text((x + 26, y), num, font=mono_s, fill=DIM)
-        d.text((x + 66, y), skill, font=mono_s, fill=TEXT)
-        d.text((x + 316, y), weeks, font=mono_s, fill=DIM)
-        d.text((x + 436, y), src, font=mono_s, fill=DIM)
+            d.text((x + 54 + int(d.textlength(name, font=mono)) + 14, y),
+                   note, font=small, fill=ACCENT)
         y += 28
+    y += 14
 
-    # ---- callouts ----------------------------------------------------
-    def callout(top: int, arrow_y, title: str, body: list):
-        bx0, bx1 = 1010, card[2] - 36
-        height = 46 + 24 * len(body)
+    row("Gaps to close", AMBER, font("CascadiaCode.ttf", 20), 32)
+    for name in ["Kubernetes", "AWS", "Terraform"]:
+        d.text((x + 26, y), "-", font=mono, fill=AMBER)
+        d.text((x + 54, y), name, font=mono, fill=TEXT)
+        y += 28
+    y += 14
+
+    row("Learning roadmap", ACCENT, font("CascadiaCode.ttf", 20), 32)
+    for num, name, weeks in [("1.", "AWS", "4 weeks"), ("2.", "Kubernetes", "4 weeks"),
+                             ("3.", "Terraform", "2 weeks")]:
+        d.text((x + 26, y), num, font=small, fill=DIM)
+        d.text((x + 62, y), name, font=small, fill=TEXT)
+        d.text((x + 252, y), weeks, font=small, fill=DIM)
+        d.text((x + 352, y), "already started", font=small, fill=GREEN)
+        y += 26
+    y += 16
+
+    row("Not counted, and why", MUTED_ROW, font("CascadiaCode.ttf", 20), 30)
+    row("Kubernetes, Terraform, AWS - still being learned", DIM, small, 32, 26)
+
+    row("Looked at and ruled out", MUTED_ROW, font("CascadiaCode.ttf", 20), 30)
+    row("the R&D team - not the R language", DIM, small, 28, 26)
+
+    def callout(top: int, title: str, body: list, target, gutter: int):
+        """Draw a note on the right, elbowed back to the row it explains."""
+        bx0, bx1 = 940, card[2] - 36
+        height = 44 + 23 * len(body)
         d.rounded_rectangle((bx0, top, bx1, top + height), radius=12,
                             fill=(23, 38, 64), outline=ACCENT, width=2)
-        d.text((bx0 + 20, top + 14), title, font=UI_SB(19), fill=ACCENT)
-        for i, row in enumerate(body):
-            d.text((bx0 + 20, top + 42 + i * 24), row, font=UI(17), fill=TEXT)
-        if arrow_y is None:          # a standalone note points at nothing
-            return
-        d.line((bx0 - 26, arrow_y, bx0 - 4, arrow_y), fill=ACCENT, width=3)
-        d.polygon([(bx0 - 4, arrow_y - 7), (bx0 + 8, arrow_y), (bx0 - 4, arrow_y + 7)],
-                  fill=ACCENT)
+        d.text((bx0 + 20, top + 13), title, font=ui_sb, fill=ACCENT)
+        for i, line in enumerate(body):
+            d.text((bx0 + 20, top + 40 + i * 23), line, font=ui, fill=TEXT)
 
-    callout(
-        352, 404,                     # points at the "SQL (via postgresql)" row
-        "Knows PostgreSQL proves SQL",
-        ["The resume never says \"SQL\". It says PostgreSQL,",
-         "so the requirement is met, and the report says",
-         "exactly which skill satisfied it."],
-    )
-    callout(
-        516, 548,                     # points at "Docker" under Gaps to close
-        "Intent is not achievement",
-        ["The resume says \"currently learning Docker\".",
-         "That is a gap, not a skill, and it can never",
-         "satisfy a requirement."],
-    )
-    callout(
-        690, None,
-        "And never the reverse",
-        ["Java does not satisfy JavaScript. SQL proves",
-         "nothing about PostgreSQL. React is not",
-         "React Native."],
-    )
+        tx, ty = target
+        mid = top + height // 2
+        d.line([(bx0 - 6, mid), (gutter, mid), (gutter, ty), (tx + 16, ty)],
+               fill=ACCENT, width=3, joint="curve")
+        d.polygon([(tx + 16, ty - 7), (tx + 4, ty), (tx + 16, ty + 7)], fill=ACCENT)
+
+    callout(276, "Jenkins proves CI/CD",
+            ["The resume never writes \"CI/CD\". It says Jenkins,",
+             "so the requirement is met and the report names",
+             "the skill that satisfied it."],
+            target=(392, 390), gutter=880)
+    callout(462, "Still learning is not knowing",
+            ["Three skills sit under a CURRENTLY LEARNING",
+             "heading. They stay out of the match, and the",
+             "roadmap marks each one already started."],
+            target=(684, 775), gutter=890)
+    callout(648, "It shows what it ruled out",
+            ["The agent reports the strings it decided were",
+             "not skills, so you can tell a careful read",
+             "from a lucky one."],
+            target=(504, 837), gutter=900)
 
     return img
 
@@ -156,7 +143,7 @@ def main() -> int:
     DIST.mkdir(exist_ok=True)
     out = DIST / "screenshot-cover.png"
     build().save(out, "PNG")
-    build().resize((800, 500), Image.LANCZOS).save(DIST / "screenshot-cover-small.png", "PNG")
+    build().resize((800, H * 800 // W), Image.LANCZOS).save(DIST / "screenshot-cover-small.png", "PNG")
     print(f"  wrote {out.relative_to(ROOT)}  ({out.stat().st_size:,} bytes, {W}x{H})")
     return 0
 

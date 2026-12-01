@@ -78,7 +78,7 @@ class TestPackage:
         imports = {line.split()[1].split(".")[0]
                    for line in source.splitlines()
                    if line.startswith(("import ", "from ")) and "__future__" not in line}
-        assert imports <= {"argparse", "json", "re", "sys"}
+        assert imports <= {"argparse", "difflib", "json", "re", "sys"}
 
     def test_the_script_reaches_no_network_filesystem_or_environment(self):
         source = SCRIPT.read_text(encoding="utf-8")
@@ -430,6 +430,95 @@ class TestMarkdown:
                     "skills": [{"name": "Jenkins", "status": "held",
                                 "demonstrates": ["CI/CD"]}]}, "--format", "markdown")
         assert "_(via Jenkins)_" in text
+
+
+class TestNeedsReview:
+    """The script asks rather than guesses when a gap sits close to a skill."""
+
+    FORGOT = {
+        "requirements": ["CI/CD", "PostgreSQL", "Azure DevOps"],
+        "skills": [{"name": "Jenkins", "status": "held"},
+                   {"name": "Postgres", "status": "held"},
+                   {"name": "Azure", "status": "held"}],
+    }
+
+    def test_a_near_name_is_raised_as_a_question(self):
+        flagged = report(self.FORGOT)["needs_review"]["unresolved"]
+        entry = next(e for e in flagged if e["requirement"] == "PostgreSQL")
+        assert entry["candidates"][0]["skill"] == "Postgres"
+        assert entry["candidates"][0]["kind"] == "alias"
+        assert "aka" in entry["candidates"][0]["question"]
+
+    def test_a_blocked_specificity_match_is_raised(self):
+        flagged = report(self.FORGOT)["needs_review"]["unresolved"]
+        entry = next(e for e in flagged if e["requirement"] == "Azure DevOps")
+        assert entry["candidates"][0]["skill"] == "Azure"
+        assert entry["candidates"][0]["kind"] == "narrower"
+        assert "demonstrates" in entry["candidates"][0]["question"]
+
+    def test_declaring_nothing_earns_a_note(self):
+        notes = report(self.FORGOT)["needs_review"]["notes"]
+        assert any("demonstrates" in note for note in notes)
+
+    def test_review_never_moves_the_score(self):
+        """Advisory only - a silent guess would be worse than the gap."""
+        assert report(self.FORGOT)["gap"]["match_percentage"] == 0.0
+
+    def test_answering_the_questions_corrects_the_score(self):
+        corrected = report({
+            "requirements": ["CI/CD", "PostgreSQL", "Azure DevOps"],
+            "skills": [{"name": "Jenkins", "status": "held", "demonstrates": ["CI/CD"]},
+                       {"name": "Postgres", "status": "held", "aka": ["PostgreSQL"]},
+                       {"name": "Azure", "status": "held"}]})
+        assert corrected["gap"]["match_percentage"] == 66.7
+        assert set(corrected["gap"]["matched"]) == {"CI/CD", "PostgreSQL"}
+
+    def test_a_reviewed_requirement_stops_being_raised(self):
+        settled = report(dict(self.FORGOT, reviewed=["PostgreSQL", "Azure DevOps"]))
+        raised = {e["requirement"] for e in settled["needs_review"]["unresolved"]}
+        assert "PostgreSQL" not in raised and "Azure DevOps" not in raised
+
+    def test_the_loop_terminates(self):
+        """Everything answered or reviewed leaves nothing to ask."""
+        done = report({
+            "requirements": ["CI/CD", "PostgreSQL", "Azure DevOps"],
+            "skills": [{"name": "Jenkins", "status": "held", "demonstrates": ["CI/CD"]},
+                       {"name": "Postgres", "status": "held", "aka": ["PostgreSQL"]},
+                       {"name": "Azure", "status": "held"}],
+            "reviewed": ["Azure DevOps"]})
+        assert done["needs_review"] == {"unresolved": [], "notes": []}
+
+    def test_an_unrelated_gap_is_not_flagged(self):
+        flagged = report({"requirements": ["Welding"],
+                          "skills": [{"name": "Python", "status": "held"}]})
+        assert flagged["needs_review"]["unresolved"] == []
+
+    def test_a_clean_reading_raises_nothing(self):
+        clean = report({"requirements": ["SQL"],
+                        "skills": [{"name": "PostgreSQL", "status": "held",
+                                    "demonstrates": ["SQL"]}]})
+        assert clean["needs_review"] == {"unresolved": [], "notes": []}
+
+    def test_candidates_are_capped_and_ordered(self):
+        flagged = report({
+            "requirements": ["Data Engineering"],
+            "skills": [{"name": f"Data {n}", "status": "held"} for n in range(8)]})
+        entry = flagged["needs_review"]["unresolved"][0]
+        assert len(entry["candidates"]) <= 3
+        scores = [c["similarity"] for c in entry["candidates"]]
+        assert scores == sorted(scores, reverse=True)
+
+    def test_the_review_block_is_deterministic(self):
+        assert len({run(self.FORGOT) for _ in range(4)}) == 1
+
+    def test_markdown_shows_the_questions(self):
+        text = run(self.FORGOT, "--format", "markdown")
+        assert "## Worth a second look" in text
+        assert "another name for" in text
+
+    def test_reviewed_must_be_a_list(self):
+        stderr = run(dict(self.FORGOT, reviewed={"a": 1}), expect_failure=True)
+        assert "reviewed" in stderr
 
 
 # ---------------------------------------------------------------------------

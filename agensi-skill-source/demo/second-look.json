@@ -1,0 +1,15 @@
+{
+  "_comment": "A reading with two declarations missing, to show the script asking rather than guessing. This is the first pass; answering the questions is what produces the corrected score.",
+  "target": "DevOps Engineer",
+  "requirements": ["CI/CD", "PostgreSQL", "Azure DevOps", "Linux"],
+  "skills": [
+    {"name": "Jenkins", "status": "held", "proficiency": "intermediate",
+     "evidence": "Maintained the Jenkins build pipelines"},
+    {"name": "Postgres", "status": "held", "proficiency": "advanced",
+     "evidence": "Ran the reporting database for two years"},
+    {"name": "Azure", "status": "held", "proficiency": "intermediate",
+     "evidence": "Deployed the internal services to Azure"},
+    {"name": "Linux", "status": "held", "proficiency": "advanced",
+     "evidence": "Administered the Linux fleet"}
+  ]
+}

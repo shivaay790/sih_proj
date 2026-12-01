@@ -80,7 +80,8 @@ def esc(value) -> str:
 
 
 def section(title: str, body: str, kind: str = "") -> str:
-    if not body:
+    # An empty <ul> is still a non-empty string, so check for real rows.
+    if not body or "<li" not in body:
         return ""
     cls = f"section {kind}".strip()
     return f'<section class="{cls}"><h2>{esc(title)}</h2>{body}</section>'
@@ -132,9 +133,20 @@ def render(report: dict, target: str) -> str:
     fill = f"{pct}%" if pct is not None else "0%"
     sub = f"{len(matched)} of {total} requirements"
 
+    flagged = report.get("needs_review") or {}
+    asks = ""
+    for item in flagged.get("unresolved", []):
+        questions = "".join(f'<p class="q">{esc(c["question"])}</p>'
+                            for c in item["candidates"])
+        asks += (f'<li><span class="name">{esc(item["requirement"])}</span>'
+                 f'<span class="tag">counted as a gap</span>{questions}</li>')
+    for note in flagged.get("notes", []):
+        asks += f'<li class="note"><p class="q">{esc(note)}</p></li>'
+
     body = (
         section("Requirements you already meet", f'<ul class="met">{met}</ul>', "met")
         + section("Gaps to close", f'<ul class="gaps">{gaps}</ul>', "gaps")
+        + section("Worth a second look", f'<ul class="asks">{asks}</ul>', "asks")
         + section("Learning roadmap", f'<ol class="road">{steps}</ol>', "road")
         + section("Not counted, and why", f'<ul class="muted">{excluded}</ul>', "quiet")
         + section("Looked at and ruled out", f'<ul class="muted">{rejected}</ul>', "quiet")
@@ -180,6 +192,13 @@ TEMPLATE = """<!doctype html>
   .started {{ font-size: 11px; color: #4ade80; border: 1px solid #1d5236; background: #0f2a1c;
               border-radius: 20px; padding: 1px 9px; }}
   .road .why {{ flex-basis: 100%%; margin: 1px 0 0 28px; font-size: 12.5px; color: #7f93ad; }}
+  .asks h2 {{ color: #c084fc; }}
+  .asks li {{ flex-wrap: wrap; padding: 6px 0; }}
+  .asks .tag {{ font-size: 11px; color: #fbbf24; border: 1px solid #4a3a16;
+                background: #2a2210; border-radius: 20px; padding: 1px 9px; }}
+  .asks .q {{ flex-basis: 100%%; margin: 4px 0 0; font-size: 13px; color: #b9a6d8;
+              border-left: 2px solid #6d28a8; padding-left: 11px; }}
+  .asks .note .q {{ border-left-color: #3b4a63; color: #93a6c0; }}
   .quiet li {{ font-size: 13px; color: #90a4bd; }}
   .quiet .name {{ color: #c0d0e4; }}
   .quiet .why {{ color: #70849d; }}
@@ -240,10 +259,13 @@ def main(argv=None) -> int:
     args = ap.parse_args(argv)
 
     DIST.mkdir(exist_ok=True)
+    # Chrome resolves --screenshot against its own working directory, so a
+    # relative path here would silently land somewhere else.
+    args.out = args.out.resolve()
     payload = json.loads(args.payload.read_text(encoding="utf-8"))
     report = run_adjudicator(args.payload)
 
-    page = DIST / "report.html"
+    page = DIST / f"report-{args.out.stem}.html"
     page.write_text(render(report, payload.get("target", "")), encoding="utf-8")
     shoot(page, args.out)
 

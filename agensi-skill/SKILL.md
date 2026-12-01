@@ -188,7 +188,37 @@ an agent that missed every trap.
 "considered_and_rejected": [{"text": "the R&D team", "why": "not the R language"}]
 ```
 
-## Step 7 — present it
+## Step 7 — answer anything it flags, then run it again
+
+The report comes back with a `needs_review` block. **Do not show anyone a
+score until that block is empty or settled.**
+
+The script cannot tell that Jenkins demonstrates CI/CD or that Postgres and
+PostgreSQL are one skill — that is your knowledge, not its. What it can do is
+notice that a gap sits suspiciously close to something already held, and ask
+rather than quietly reporting a gap it is unsure about:
+
+```
+## Worth a second look
+- **PostgreSQL** was counted as a gap.
+  - Postgres looks like another name for PostgreSQL. If it is, add
+    'PostgreSQL' to that skill's "aka".
+```
+
+Each entry is a question for you. Answer it one of two ways:
+
+- **It was a miss.** Add the `aka` or the `demonstrates` and run the script
+  again. The score corrects itself.
+- **It is a real gap.** Put the requirement in `reviewed` and run it again.
+  The question stops being raised, so the loop ends.
+
+A `notes` entry saying no skill declared what it demonstrates almost always
+means step 4 was skipped. Go back and do it.
+
+One correcting pass is normal. Two is fine. If a third changes nothing, stop
+and present what you have, saying which gaps you were unsure about.
+
+## Step 8 — present it
 
 Show the report, then add what only you can.
 
@@ -222,11 +252,14 @@ number suggests. A high score off three bare keywords is not readiness.
    resolves to the skill it names, and duplicates collapse so nothing is
    counted twice.
 6. Nothing is invented. A gap you gave no estimate for is reported as having
-   none.
+   none, and a gap it is unsure about is raised as a question rather than
+   quietly scored either way.
 
 ## What comes back
 
 - `gap` — totals, `matched`, `matched_via`, `missing`, match percentage
+- `needs_review` — `unresolved` gaps that sit close to something held, each
+  with a question, plus general `notes`. Advisory: it never moves the score
 - `roadmap` — gaps in order, each with whatever you supplied, plus
   `already_started` when the resume says they are learning it
 - `skills_counted` — what was accepted, with proficiency and evidence

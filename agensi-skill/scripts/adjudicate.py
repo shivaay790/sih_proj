@@ -20,6 +20,7 @@ you can correct the reading and run it again.
 from __future__ import annotations
 
 import argparse
+import difflib
 import json
 import re
 import sys
@@ -73,10 +74,19 @@ Input is one JSON object on stdin.
     }
   },
 
+  "reviewed": ["Azure DevOps"],           // optional: requirements you have
+                                          //   checked and confirmed are real
+                                          //   gaps, so they stop being queried
+
   "considered_and_rejected": [            // optional
     {"text": "the R&D team", "why": "not the R language"}
   ]
 }
+
+The report comes back with a "needs_review" block listing gaps that sit close
+to something already held, each with a question. Answer them, correct the
+reading, and run this again. Nothing in that block changes the score on its
+own, because a silent guess is worse than the gap it would paper over.
 
 Only "held" can satisfy a requirement. Implication is one-directional:
 listing "jenkins": ["ci/cd"] means Jenkins proves CI/CD, never the reverse.
@@ -172,6 +182,82 @@ def covers(skill_name: str, requirement_form: str) -> bool:
     if len(held_tokens) == 1 and len(want_tokens) == 1:
         return False
     return phrase_contains(held_tokens, want_tokens)
+
+
+SIMILAR_ENOUGH = 0.82
+MAX_CANDIDATES = 3
+
+REVIEW_PROMPTS = {
+    "alias": "{skill} looks like another name for {requirement}. If it is, add "
+             "{requirement!r} to that skill's \"aka\".",
+    "narrower": "{requirement} is more specific than {skill}, so holding {skill} was "
+                "not counted towards it. If it does demonstrate it, say so in that "
+                "skill's \"demonstrates\".",
+    "overlap": "{skill} and {requirement} share wording, but neither contains the "
+               "other. If one demonstrates the other, declare it.",
+}
+
+
+def review(missing: list, reach: list, anything_declared: bool, settled=()) -> dict:
+    """Gaps that a second look might close. Advisory only: the score never moves.
+
+    This script cannot tell that Jenkins demonstrates CI/CD, or that Postgres
+    and PostgreSQL are one skill. You can. What it can do is notice that a gap
+    sits suspiciously close to something already held, and hand that back as a
+    question instead of quietly reporting a gap it is not confident about.
+
+    Nothing here is applied automatically. A guess that silently moved the
+    score would be worse than the gap it papered over.
+
+    A requirement you have already looked at and confirmed is a real gap goes
+    in "reviewed", and stops being raised. Without that the same question
+    would come back on every pass and the loop would never end.
+    """
+    unresolved = []
+    for requirement in missing:
+        if canonical(requirement["name"]) in settled:
+            continue
+        want = canonical(requirement["name"])
+        want_tokens = set(want.split())
+        candidates = []
+        for skill, names, _proved in reach:
+            score = max(difflib.SequenceMatcher(None, name, want).ratio()
+                        for name in names)
+            tokens = set(normalise(skill["name"]).split())
+            shared = tokens & want_tokens
+            if score >= SIMILAR_ENOUGH:
+                kind = "alias"
+            elif shared and tokens < want_tokens:
+                kind = "narrower"
+            elif shared:
+                kind = "overlap"
+            else:
+                continue
+            candidates.append({
+                "skill": skill["name"],
+                "kind": kind,
+                "similarity": round(score, 2),
+                "question": REVIEW_PROMPTS[kind].format(
+                    skill=skill["name"], requirement=requirement["name"]),
+            })
+        if candidates:
+            candidates.sort(key=lambda c: (-c["similarity"], normalise(c["skill"])))
+            unresolved.append({"requirement": requirement["name"],
+                               "candidates": candidates[:MAX_CANDIDATES]})
+
+    notes = []
+    if missing and reach and not anything_declared:
+        notes.append(
+            "No skill said what it demonstrates, so every requirement had to be "
+            "met by name alone. If any held skill proves a missing requirement - "
+            "a tool proving the practice, a specific product proving the general "
+            "skill - declare it in \"demonstrates\" and run this again.")
+    if unresolved:
+        notes.append(
+            "The gaps listed in \"unresolved\" sit close to something already "
+            "held. Answer each question, correct the reading, and run this again "
+            "before showing anyone the score.")
+    return {"unresolved": unresolved, "notes": notes}
 
 
 def implied_by(skill_key: str, graph: dict, _seen=None) -> set:
@@ -409,6 +495,7 @@ def adjudicate(payload: dict) -> dict:
             "missing": [r["name"] for r in missing],
             "match_percentage": percentage,
         },
+        "needs_review": review(missing, reach, bool(graph), parse_reviewed(payload)),
         "roadmap": build_roadmap(missing, excluded, payload.get("roadmap") or {}),
         "skills_counted": [
             {"name": s["name"], "proficiency": s["proficiency"], "evidence": s["evidence"]}
@@ -422,6 +509,16 @@ def adjudicate(payload: dict) -> dict:
         ],
         "considered_and_rejected": parse_rejections(payload),
     }
+
+
+def parse_reviewed(payload: dict) -> set:
+    """Requirements the caller has already confirmed are real gaps."""
+    raw = payload.get("reviewed") or []
+    if isinstance(raw, str):
+        raw = [raw]
+    if not isinstance(raw, list):
+        raise InputError("reviewed must be a list of requirement names")
+    return {canonical(name) for name in raw if str(name).strip()}
 
 
 def parse_rejections(payload: dict) -> list:
@@ -513,6 +610,20 @@ def render_markdown(report: dict) -> str:
     if gap["missing"]:
         lines.append("## Gaps to close")
         lines.extend(f"- {name}" for name in gap["missing"])
+        lines.append("")
+
+    flagged = report.get("needs_review") or {}
+    if flagged.get("unresolved") or flagged.get("notes"):
+        lines.append("## Worth a second look")
+        lines.append("")
+        for item in flagged.get("unresolved", []):
+            lines.append(f"- **{item['requirement']}** was counted as a gap.")
+            for candidate in item["candidates"]:
+                lines.append(f"  - {candidate['question']}")
+        if flagged.get("unresolved") and flagged.get("notes"):
+            lines.append("")
+        for note in flagged.get("notes", []):
+            lines.append(f"- {note}")
         lines.append("")
 
     if report["roadmap"]:

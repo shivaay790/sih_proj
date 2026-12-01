@@ -20,6 +20,9 @@
     "bootstrap": [
       "css"
     ],
+    "circleci": [
+      "ci/cd"
+    ],
     "deep learning": [
       "machine learning"
     ],
@@ -41,14 +44,23 @@
     "github": [
       "git"
     ],
+    "github actions": [
+      "ci/cd"
+    ],
     "gitlab": [
       "git"
+    ],
+    "gitlab ci": [
+      "ci/cd"
     ],
     "google cloud": [
       "cloud computing"
     ],
     "hibernate": [
       "java"
+    ],
+    "jenkins": [
+      "ci/cd"
     ],
     "jquery": [
       "javascript"
@@ -146,6 +158,9 @@
     ],
     "terraform": [
       "cloud computing"
+    ],
+    "travis ci": [
+      "ci/cd"
     ],
     "typescript": [
       "javascript"

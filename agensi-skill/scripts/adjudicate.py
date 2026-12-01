@@ -37,6 +37,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 
 # ---------------------------------------------------------------------------
@@ -95,6 +96,9 @@ SKILL_IMPLIES = {
     "bootstrap": [
         "css"
     ],
+    "circleci": [
+        "ci/cd"
+    ],
     "deep learning": [
         "machine learning"
     ],
@@ -116,14 +120,23 @@ SKILL_IMPLIES = {
     "github": [
         "git"
     ],
+    "github actions": [
+        "ci/cd"
+    ],
     "gitlab": [
         "git"
+    ],
+    "gitlab ci": [
+        "ci/cd"
     ],
     "google cloud": [
         "cloud computing"
     ],
     "hibernate": [
         "java"
+    ],
+    "jenkins": [
+        "ci/cd"
     ],
     "jquery": [
         "javascript"
@@ -221,6 +234,9 @@ SKILL_IMPLIES = {
     ],
     "terraform": [
         "cloud computing"
+    ],
+    "travis ci": [
+        "ci/cd"
     ],
     "typescript": [
         "javascript"
@@ -1219,10 +1235,73 @@ class InputError(Exception):
 # naming
 # ---------------------------------------------------------------------------
 
+_TRAILING_PARENTHETICAL = re.compile(r"\s*\([^)]*\)\s*$")
+
+_GRADE = (r"strong|solid|proven|demonstrable|excellent|good|basic|advanced|"
+          r"expert|deep|working|practical|hands[- ]?on|extensive")
+
+# Unambiguous advert scaffolding: a connector such as "experience with" can
+# only be wrapping a skill, so stripping it is always safe.
+_CONNECTOR_NOISE = re.compile(
+    rf"^(?:(?:{_GRADE})\s+)?"
+    r"(?:knowledge\s+of|experience\s+(?:with|in|of)|understanding\s+of|"
+    r"familiarity\s+with|proficiency\s+(?:in|with)|exposure\s+to|"
+    r"ability\s+to\s+use)\s+"
+    r"|^\d+\+?\s*(?:years?|yrs?)\s*(?:of\s+)?(?:experience\s+(?:with|in)\s+)?"
+)
+
+# A bare grading adjective is ambiguous: "Advanced Excel" wraps a skill, but
+# "Expert Systems" IS one. Stripping it unconditionally made a candidate who
+# held "Systems" satisfy an "Expert Systems" requirement. So it is stripped
+# only when what remains is a skill the seed data recognises.
+_GRADE_NOISE = re.compile(rf"^(?:{_GRADE})\s+")
+
+
+def _recognised_names() -> set:
+    known = set(ALIASES) | set(ALIASES.values()) | set(SKILL_IMPLIES)
+    for parents in SKILL_IMPLIES.values():
+        known |= set(parents)
+    known |= set(LEARNING_RESOURCES.get("skills", {}))
+    known |= set(LEARNING_RESOURCES.get("_demand_rank", {}))
+    return known
+
+
 def normalise(name: str) -> str:
-    """Lower-case, collapse whitespace, then expand a known abbreviation."""
+    """Canonical form of a skill or requirement name.
+
+    Lower-cases, collapses whitespace, drops a trailing parenthetical gloss
+    and expands a known abbreviation. Without the gloss rule, "Machine
+    Learning (ML)" matched nothing at all and was reported as a gap the
+    candidate had already filled.
+    """
     text = " ".join(str(name).strip().lower().split())
+    stripped = _TRAILING_PARENTHETICAL.sub("", text).strip()
+    if stripped:
+        text = stripped
     return ALIASES.get(text, text)
+
+
+def requirement_forms(name: str):
+    """The canonical form, then a fallback with advert phrasing removed.
+
+    Adverts write "Hands-on experience with Docker" and "3+ years of SQL",
+    which matched nothing. Stripping is a FALLBACK rather than the canonical
+    form on purpose: applied first it would turn the genuine skill "Expert
+    Systems" into "Systems". The literal name always gets the first try.
+    """
+    primary = normalise(name)
+    yield primary
+
+    trimmed = _CONNECTOR_NOISE.sub("", primary).strip()
+    if trimmed and trimmed != primary:
+        yield ALIASES.get(trimmed, trimmed)
+        return
+
+    graded = _GRADE_NOISE.sub("", primary).strip()
+    if graded and graded != primary:
+        candidate = ALIASES.get(graded, graded)
+        if candidate in _recognised_names():
+            yield candidate
 
 
 def phrase_contains(outer: list, inner: list) -> bool:
@@ -1240,13 +1319,17 @@ def covers(skill: str, requirement: str) -> bool:
     "machine learning" requirement; "react" does not cover "react native",
     and two different single words never cover each other.
     """
-    a, b = normalise(skill), normalise(requirement)
-    if a == b:
-        return True
-    a_tokens, b_tokens = a.split(), b.split()
-    if len(a_tokens) == 1 and len(b_tokens) == 1:
-        return False
-    return phrase_contains(a_tokens, b_tokens)
+    a = normalise(skill)
+    a_tokens = a.split()
+    for b in requirement_forms(requirement):
+        if a == b:
+            return True
+        b_tokens = b.split()
+        if len(a_tokens) == 1 and len(b_tokens) == 1:
+            continue
+        if phrase_contains(a_tokens, b_tokens):
+            return True
+    return False
 
 
 def implied_by(skill: str, extra: dict, _seen=None) -> set:
@@ -1268,7 +1351,11 @@ def implied_by(skill: str, extra: dict, _seen=None) -> set:
 # ---------------------------------------------------------------------------
 
 def parse_skill(raw, index: int) -> dict:
-    if isinstance(raw, str):
+    # A bare string is explicit shorthand for "held". An object that simply
+    # forgets the field is not: defaulting it silently would count the skill
+    # as held, which is the one thing this script exists to prevent.
+    shorthand = isinstance(raw, str)
+    if shorthand:
         raw = {"name": raw}
     if not isinstance(raw, dict):
         raise InputError(f"skills[{index}] must be a string or an object")
@@ -1276,6 +1363,12 @@ def parse_skill(raw, index: int) -> dict:
     if not name:
         raise InputError(f"skills[{index}] has no name")
 
+    if not shorthand and "status" not in raw:
+        raise InputError(
+            f"skills[{index}] ({name}) has no status. Give every skill object "
+            f"one of: {', '.join(STATUSES)}. Use a bare string instead of an "
+            f"object only when you mean held."
+        )
     status = str(raw.get("status", HELD)).strip().lower().replace("-", "_")
     if status not in STATUSES:
         raise InputError(
@@ -1389,9 +1482,10 @@ def adjudicate(payload: dict) -> dict:
         if direct:
             matched.append(name)
             continue
-        target_key = normalise(name)
+        target_keys = set(requirement_forms(name))
         indirect = next(
-            (s for s in held if target_key in implied_by(normalise(s["name"]), extra)),
+            (s for s in held
+             if target_keys & implied_by(normalise(s["name"]), extra)),
             None,
         )
         if indirect:
@@ -1400,8 +1494,18 @@ def adjudicate(payload: dict) -> dict:
         else:
             missing.append(name)
 
+    rejected = []
+    for entry in (payload.get("considered_and_rejected") or []):
+        if isinstance(entry, str):
+            entry = {"text": entry}
+        if not isinstance(entry, dict):
+            raise InputError("considered_and_rejected entries must be strings or objects")
+        text = str(entry.get("text", entry.get("name", ""))).strip()
+        if text:
+            rejected.append({"text": text, "why": str(entry.get("why", "")).strip()})
+
     total = len(requirements)
-    report = {
+    return {
         "target": target,
         "gap": {
             "requirements_total": total,
@@ -1410,7 +1514,7 @@ def adjudicate(payload: dict) -> dict:
             "missing": missing,
             "match_percentage": round(len(matched) / total * 100, 1) if total else 0.0,
         },
-        "roadmap": build_roadmap(missing),
+        "roadmap": build_roadmap(missing, excluded),
         "skills_counted": [
             {"name": s["name"], "proficiency": s["proficiency"], "evidence": s["evidence"]}
             for s in held
@@ -1419,11 +1523,14 @@ def adjudicate(payload: dict) -> dict:
             {"name": s["name"], "status": s["status"], "evidence": s["evidence"]}
             for s in excluded
         ],
+        # Catching a false positive is real work, and it used to leave no
+        # trace: a report from an agent that spotted every trap looked
+        # identical to one from an agent that missed them all.
+        "considered_and_rejected": rejected,
     }
-    return report
 
 
-def build_roadmap(missing: list) -> list:
+def build_roadmap(missing: list, excluded: list = ()) -> list:
     """Order the gaps by employer demand, then attach curated guidance.
 
     Ties keep the order the target listed them in. A skill the resource table
@@ -1437,12 +1544,21 @@ def build_roadmap(missing: list) -> list:
         key=lambda name: (-demand.get(normalise(name), 0), position[name]),
     )
 
+    # A gap the candidate is already studying is not greenfield, and saying
+    # so changes how the roadmap reads: a platform engineer told to "learn
+    # Kubernetes" when his resume says he is learning it sounds like nobody
+    # read it.
+    in_progress = {normalise(s["name"]) for s in excluded
+                   if s.get("status") == "learning"}
+
     roadmap = []
     for step, name in enumerate(ordered, start=1):
-        entry = LEARNING_RESOURCES.get("skills", {}).get(normalise(name))
+        key = normalise(name)
+        entry = LEARNING_RESOURCES.get("skills", {}).get(key)
         roadmap.append({
             "step": step,
             "skill": name,
+            "already_started": key in in_progress,
             "estimated_weeks": entry.get("weeks") if entry else None,
             "why": entry.get("why") if entry else None,
             "resources": entry.get("resources", []) if entry else [],
@@ -1487,6 +1603,8 @@ def render_markdown(report: dict) -> str:
             heading = f"### {step['step']}. {step['skill']}"
             if weeks:
                 heading += f" ({weeks} week{'s' if weeks != 1 else ''})"
+            if step.get("already_started"):
+                heading += " - already started"
             lines.append(heading)
             if step.get("why"):
                 lines.append(step["why"])
@@ -1520,6 +1638,13 @@ def render_markdown(report: dict) -> str:
         for s in excluded:
             lines.append(f"- {s['name']} - {reasons.get(s['status'], s['status'])}")
 
+    rejected = report.get("considered_and_rejected") or []
+    if rejected:
+        lines += ["", "## Looked at and ruled out", ""]
+        for entry in rejected:
+            suffix = f" - {entry['why']}" if entry.get("why") else ""
+            lines.append(f"- {entry['text']}{suffix}")
+
     return "\n".join(lines)
 
 
@@ -1540,11 +1665,19 @@ def main(argv=None) -> int:
     parser.add_argument("--format", choices=("json", "markdown"), default="json")
     parser.add_argument("--profiles", action="store_true",
                         help="list the built-in role profiles and exit")
+    parser.add_argument("--implications", action="store_true",
+                        help="list the implication graph it already knows, "
+                             "so you only pass the ones it is missing")
     args = parser.parse_args(argv)
 
     if args.profiles:
         for key in sorted(ROLES):
             print(f"{key}: {', '.join(ROLES[key]['requirements'])}")
+        return 0
+
+    if args.implications:
+        for skill in sorted(SKILL_IMPLIES):
+            print(f"{skill} -> {', '.join(SKILL_IMPLIES[skill])}")
         return 0
 
     try:

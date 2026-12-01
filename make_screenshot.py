@@ -1,150 +1,256 @@
 #!/usr/bin/env python3
-"""Generate the listing cover screenshot.
+"""Render the listing cover from a real adjudicator run.
 
-Shows a real adjudicated report, with the three behaviours that distinguish
-the skill called out: a requirement met indirectly, skills the candidate is
-still learning being kept out of the matches, and the false positives the
-agent ruled out being reported rather than silently dropped.
+Nothing here describes the report. The script is run for real, its JSON is
+rendered into an HTML page, and headless Chrome photographs that page. If the
+adjudicator's output changes, the cover changes with it, so the image cannot
+drift away from what the product actually prints.
 
     python make_screenshot.py
+    python make_screenshot.py --payload path/to/input.json --open
 
-Writes dist/screenshot-cover.png at 1600x940.
+Writes dist/report.html and dist/screenshot-cover.png.
 """
 from __future__ import annotations
 
+import argparse
+import html
+import json
+import shutil
+import subprocess
+import sys
 from pathlib import Path
-
-from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parent
 DIST = ROOT / "dist"
-FONTS = Path(r"C:\Windows\Fonts")
+SCRIPT = ROOT / "agensi-skill" / "scripts" / "adjudicate.py"
+DEFAULT_PAYLOAD = ROOT / "agensi-skill-source" / "demo" / "cover.json"
 
-W, H = 1600, 940
-BG = (11, 17, 32)
-CARD = (17, 27, 48)
-CARD_EDGE = (36, 52, 82)
-ACCENT = (56, 189, 248)
-GREEN = (74, 222, 128)
-AMBER = (251, 191, 36)
-MUTED_ROW = (148, 163, 184)
-TEXT = (219, 231, 247)
-DIM = (130, 150, 180)
+WIDTH, SCALE = 940, 2
 
-
-def font(name: str, size: int) -> ImageFont.FreeTypeFont:
-    return ImageFont.truetype(str(FONTS / name), size)
+CHROME_CANDIDATES = [
+    Path(r"C:\Program Files\Google\Chrome\Application\chrome.exe"),
+    Path(r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe"),
+    Path("/usr/bin/google-chrome"),
+    Path("/usr/bin/chromium"),
+    Path("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"),
+]
 
 
-def build() -> Image.Image:
-    img = Image.new("RGB", (W, H), BG)
-    d = ImageDraw.Draw(img)
-    mono, small = font("CascadiaCode.ttf", 20), font("CascadiaCode.ttf", 18)
-    ui, ui_sb = font("segoeui.ttf", 17), font("seguisb.ttf", 19)
-
-    d.text((56, 30), "Resume Skill Gap Analyzer", font=font("seguisb.ttf", 34), fill=TEXT)
-    d.text((56, 70), "You read the resume. The script judges it the same way every time.",
-           font=font("segoeui.ttf", 19), fill=DIM)
-
-    card = (56, 112, W - 56, H - 46)
-    d.rounded_rectangle(card, radius=18, fill=CARD, outline=CARD_EDGE, width=2)
-    d.rounded_rectangle((card[0], card[1], card[2], card[1] + 50), radius=18, fill=(23, 35, 60))
-    d.rectangle((card[0], card[1] + 32, card[2], card[1] + 50), fill=(23, 35, 60))
-    for i, colour in enumerate([(239, 108, 108), (240, 196, 92), (106, 211, 128)]):
-        d.ellipse((card[0] + 24 + i * 26, card[1] + 18,
-                   card[0] + 36 + i * 26, card[1] + 30), fill=colour)
-    d.text((card[0] + 124, card[1] + 14), "resume-skill-gap-analyzer", font=ui, fill=DIM)
-
-    x, y = card[0] + 44, card[1] + 86
-
-    def row(text="", colour=TEXT, f=None, dy=28, indent=0):
-        nonlocal y
-        if text:
-            d.text((x + indent, y), text, font=f or mono, fill=colour)
-        y += dy
-
-    row("Skill gap report: DevOps Engineer", TEXT, font("CascadiaCode.ttf", 25), 38)
-    heading = font("CascadiaCode.ttf", 22)
-    d.text((x, y), "Match: 62.5%", font=heading, fill=ACCENT)
-    d.text((x + d.textlength("Match: 62.5%", font=heading) + 22, y + 2),
-           "(5 of 8 requirements)", font=small, fill=DIM)
-    y += 46
-
-    row("Requirements you already meet", GREEN, font("CascadiaCode.ttf", 20), 32)
-    for name, note in [("Linux", None), ("Docker", None), ("CI/CD", "(via Jenkins)"),
-                       ("Bash", None), ("Git", None)]:
-        d.text((x + 26, y), "+", font=mono, fill=GREEN)
-        d.text((x + 54, y), name, font=mono, fill=TEXT)
-        if note:
-            d.text((x + 54 + int(d.textlength(name, font=mono)) + 14, y),
-                   note, font=small, fill=ACCENT)
-        y += 28
-    y += 14
-
-    row("Gaps to close", AMBER, font("CascadiaCode.ttf", 20), 32)
-    for name in ["Kubernetes", "AWS", "Terraform"]:
-        d.text((x + 26, y), "-", font=mono, fill=AMBER)
-        d.text((x + 54, y), name, font=mono, fill=TEXT)
-        y += 28
-    y += 14
-
-    row("Learning roadmap", ACCENT, font("CascadiaCode.ttf", 20), 32)
-    for num, name, weeks in [("1.", "AWS", "4 weeks"), ("2.", "Kubernetes", "4 weeks"),
-                             ("3.", "Terraform", "2 weeks")]:
-        d.text((x + 26, y), num, font=small, fill=DIM)
-        d.text((x + 62, y), name, font=small, fill=TEXT)
-        d.text((x + 252, y), weeks, font=small, fill=DIM)
-        d.text((x + 352, y), "already started", font=small, fill=GREEN)
-        y += 26
-    y += 16
-
-    row("Not counted, and why", MUTED_ROW, font("CascadiaCode.ttf", 20), 30)
-    row("Kubernetes, Terraform, AWS - still being learned", DIM, small, 32, 26)
-
-    row("Looked at and ruled out", MUTED_ROW, font("CascadiaCode.ttf", 20), 30)
-    row("the R&D team - not the R language", DIM, small, 28, 26)
-
-    def callout(top: int, title: str, body: list, target, gutter: int):
-        """Draw a note on the right, elbowed back to the row it explains."""
-        bx0, bx1 = 940, card[2] - 36
-        height = 44 + 23 * len(body)
-        d.rounded_rectangle((bx0, top, bx1, top + height), radius=12,
-                            fill=(23, 38, 64), outline=ACCENT, width=2)
-        d.text((bx0 + 20, top + 13), title, font=ui_sb, fill=ACCENT)
-        for i, line in enumerate(body):
-            d.text((bx0 + 20, top + 40 + i * 23), line, font=ui, fill=TEXT)
-
-        tx, ty = target
-        mid = top + height // 2
-        d.line([(bx0 - 6, mid), (gutter, mid), (gutter, ty), (tx + 16, ty)],
-               fill=ACCENT, width=3, joint="curve")
-        d.polygon([(tx + 16, ty - 7), (tx + 4, ty), (tx + 16, ty + 7)], fill=ACCENT)
-
-    callout(276, "Jenkins proves CI/CD",
-            ["The resume never writes \"CI/CD\". It says Jenkins,",
-             "so the requirement is met and the report names",
-             "the skill that satisfied it."],
-            target=(392, 390), gutter=880)
-    callout(462, "Still learning is not knowing",
-            ["Three skills sit under a CURRENTLY LEARNING",
-             "heading. They stay out of the match, and the",
-             "roadmap marks each one already started."],
-            target=(684, 775), gutter=890)
-    callout(648, "It shows what it ruled out",
-            ["The agent reports the strings it decided were",
-             "not skills, so you can tell a careful read",
-             "from a lucky one."],
-            target=(504, 837), gutter=900)
-
-    return img
+def find_chrome() -> Path:
+    for name in ("chrome", "google-chrome", "chromium", "msedge"):
+        found = shutil.which(name)
+        if found:
+            return Path(found)
+    for path in CHROME_CANDIDATES:
+        if path.exists():
+            return path
+    raise SystemExit(
+        "No Chrome, Chromium or Edge found. The cover is a photograph of a real\n"
+        "rendered page, so one of them has to be installed to produce it."
+    )
 
 
-def main() -> int:
+def run_adjudicator(payload: Path) -> dict:
+    """Run the shipped script exactly as a buyer's agent would."""
+    result = subprocess.run(
+        [sys.executable, "-I", str(SCRIPT)],
+        input=payload.read_text(encoding="utf-8"),
+        capture_output=True, text=True, encoding="utf-8",
+    )
+    if result.returncode != 0:
+        raise SystemExit(f"adjudicate.py exited {result.returncode}:\n{result.stderr}")
+    return json.loads(result.stdout)
+
+
+# --------------------------------------------------------------------------
+# rendering: every section is driven by what the report actually contains
+# --------------------------------------------------------------------------
+
+EXCLUSION = {
+    "learning": "still being learned",
+    "denied": "the resume says they do not have it",
+    "third_party": "it belongs to someone else",
+    "unclear": "could not tell whose skill it is",
+}
+
+
+def esc(value) -> str:
+    return html.escape(str(value), quote=False)
+
+
+def section(title: str, body: str, kind: str = "") -> str:
+    if not body:
+        return ""
+    cls = f"section {kind}".strip()
+    return f'<section class="{cls}"><h2>{esc(title)}</h2>{body}</section>'
+
+
+def render(report: dict, target: str) -> str:
+    gap = report.get("gap", {})
+    matched = gap.get("matched", []) or []
+    missing = gap.get("missing", []) or []
+    via = {k.lower(): v for k, v in (gap.get("matched_via") or {}).items()}
+    pct = gap.get("match_percentage")
+    total = gap.get("requirements_total", len(matched) + len(missing))
+
+    met = "".join(
+        f'<li><span class="tick">&#10003;</span><span class="name">{esc(name)}</span>'
+        + (f'<span class="via">via {esc(via[name.lower()])}</span>'
+           if name.lower() in via else "")
+        + "</li>"
+        for name in matched
+    )
+    gaps = "".join(
+        f'<li><span class="dash">&#8211;</span><span class="name">{esc(name)}</span></li>'
+        for name in missing
+    )
+
+    steps = ""
+    for i, step in enumerate(report.get("roadmap", []) or [], 1):
+        name = esc(step.get("skill", ""))
+        weeks = step.get("estimated_weeks")
+        est = f'<span class="weeks">{esc(weeks)} weeks</span>' if weeks else \
+              '<span class="weeks none">no estimate</span>'
+        started = '<span class="started">already started</span>' if step.get("already_started") else ""
+        why = f'<p class="why">{esc(step["why"])}</p>' if step.get("why") else ""
+        steps += (f'<li><span class="num">{i}</span><span class="name">{name}</span>'
+                  f'{est}{started}{why}</li>')
+
+    excluded = "".join(
+        f'<li><span class="name">{esc(item.get("name", ""))}</span>'
+        f'<span class="why">{esc(EXCLUSION.get(item.get("status"), item.get("status", "")))}</span></li>'
+        for item in (report.get("skills_excluded") or [])
+    )
+    rejected = "".join(
+        f'<li><span class="name">{esc(item.get("text", ""))}</span>'
+        f'<span class="why">{esc(item.get("why", ""))}</span></li>'
+        for item in (report.get("considered_and_rejected") or [])
+    )
+
+    headline = f"{pct}%" if pct is not None else "&mdash;"
+    fill = f"{pct}%" if pct is not None else "0%"
+    sub = f"{len(matched)} of {total} requirements"
+
+    body = (
+        section("Requirements you already meet", f'<ul class="met">{met}</ul>', "met")
+        + section("Gaps to close", f'<ul class="gaps">{gaps}</ul>', "gaps")
+        + section("Learning roadmap", f'<ol class="road">{steps}</ol>', "road")
+        + section("Not counted, and why", f'<ul class="muted">{excluded}</ul>', "quiet")
+        + section("Looked at and ruled out", f'<ul class="muted">{rejected}</ul>', "quiet")
+    )
+
+    return TEMPLATE.format(target=esc(target), headline=headline, fill=fill,
+                           sub=esc(sub), body=body)
+
+
+TEMPLATE = """<!doctype html>
+<html><head><meta charset="utf-8"><title>report</title><style>
+  * {{ box-sizing: border-box; }}
+  body {{ margin: 0; background: #0b1120; font-family: "Segoe UI", system-ui, sans-serif;
+          -webkit-font-smoothing: antialiased; }}
+  .page {{ width: %(w)dpx; padding: 30px 34px 34px; }}
+  .head {{ display: flex; align-items: baseline; gap: 14px; }}
+  .head h1 {{ margin: 0; font-size: 23px; font-weight: 600; color: #e8f0fb; letter-spacing: -.2px; }}
+  .head .for {{ font-size: 13px; color: #7f93ad; }}
+  .score {{ display: flex; align-items: baseline; gap: 12px; margin: 16px 0 24px; }}
+  .score .pct {{ font-size: 42px; font-weight: 700; color: #38bdf8; line-height: 1;
+                 font-variant-numeric: tabular-nums; }}
+  .score .sub {{ font-size: 14px; color: #8aa0ba; }}
+  .bar {{ flex: 1; height: 7px; border-radius: 4px; background: #1b2942; overflow: hidden;
+          margin-left: 6px; }}
+  .bar i {{ display: block; height: 100%%; background: linear-gradient(90deg,#0ea5e9,#38bdf8); }}
+  .section {{ margin-bottom: 19px; }}
+  .section h2 {{ font-size: 11px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase;
+                 margin: 0 0 9px; color: #6f86a3; }}
+  .met h2 {{ color: #4ade80; }} .gaps h2 {{ color: #fbbf24; }} .road h2 {{ color: #38bdf8; }}
+  ul, ol {{ list-style: none; margin: 0; padding: 0; }}
+  li {{ display: flex; align-items: baseline; gap: 9px; padding: 3px 0; font-size: 14.5px;
+        color: #d7e4f4; }}
+  .tick {{ color: #4ade80; font-size: 13px; }} .dash {{ color: #fbbf24; }}
+  .name {{ font-weight: 500; }}
+  .via {{ font-size: 12px; color: #38bdf8; background: #10243a; border: 1px solid #1d4a6b;
+          border-radius: 20px; padding: 1px 9px; }}
+  .road li {{ flex-wrap: wrap; padding: 5px 0; }}
+  .road .num {{ width: 19px; height: 19px; border-radius: 50%%; background: #1b2942; color: #8aa0ba;
+                font-size: 11px; display: flex; align-items: center; justify-content: center;
+                flex: none; }}
+  .weeks {{ font-size: 12px; color: #8aa0ba; font-variant-numeric: tabular-nums; }}
+  .weeks.none {{ color: #64748b; font-style: italic; }}
+  .started {{ font-size: 11px; color: #4ade80; border: 1px solid #1d5236; background: #0f2a1c;
+              border-radius: 20px; padding: 1px 9px; }}
+  .road .why {{ flex-basis: 100%%; margin: 1px 0 0 28px; font-size: 12.5px; color: #7f93ad; }}
+  .quiet li {{ font-size: 13px; color: #90a4bd; }}
+  .quiet .name {{ color: #c0d0e4; }}
+  .quiet .why {{ color: #70849d; }}
+  .quiet .why::before {{ content: "\\2014\\00a0"; }}
+</style></head>
+<body><div class="page">
+  <div class="head"><h1>Skill gap report</h1><span class="for">{target}</span></div>
+  <div class="score"><span class="pct">{headline}</span><span class="sub">{sub}</span>
+    <span class="bar"><i style="width:{fill}"></i></span></div>
+  {body}
+</div></body></html>
+""" % {"w": WIDTH}
+
+
+def shoot(page: Path, out: Path) -> None:
+    chrome = find_chrome()
+    subprocess.run(
+        [str(chrome), "--headless", "--disable-gpu", "--hide-scrollbars",
+         f"--force-device-scale-factor={SCALE}",
+         f"--window-size={WIDTH},{WIDTH}",
+         f"--screenshot={out}", page.resolve().as_uri()],
+        capture_output=True, text=True, timeout=120,
+    )
+    if not out.exists():
+        raise SystemExit("Chrome produced no image.")
+    trim(out)
+
+
+def trim(path: Path, pad: int = 30 * SCALE) -> None:
+    """Cut the empty page below the report.
+
+    Chrome photographs the whole window, and the window has to be tall
+    enough for the longest report. Measuring where the content actually
+    stops beats guessing a height that is wrong for every other input.
+    """
+    try:
+        from PIL import Image
+    except ImportError:
+        return
+    with Image.open(path) as image:
+        picture = image.convert("RGB")
+        width, height = picture.size
+        pixels = picture.load()
+        background = pixels[2, 2]
+        last = height - 1
+        while last > 0 and all(pixels[x, last] == background
+                               for x in range(0, width, 5)):
+            last -= 1
+        bottom = min(height, last + pad)
+        if bottom < height:
+            picture.crop((0, 0, width, bottom)).save(path, "PNG")
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--payload", type=Path, default=DEFAULT_PAYLOAD)
+    ap.add_argument("--out", type=Path, default=DIST / "screenshot-cover.png")
+    args = ap.parse_args(argv)
+
     DIST.mkdir(exist_ok=True)
-    out = DIST / "screenshot-cover.png"
-    build().save(out, "PNG")
-    build().resize((800, H * 800 // W), Image.LANCZOS).save(DIST / "screenshot-cover-small.png", "PNG")
-    print(f"  wrote {out.relative_to(ROOT)}  ({out.stat().st_size:,} bytes, {W}x{H})")
+    payload = json.loads(args.payload.read_text(encoding="utf-8"))
+    report = run_adjudicator(args.payload)
+
+    page = DIST / "report.html"
+    page.write_text(render(report, payload.get("target", "")), encoding="utf-8")
+    shoot(page, args.out)
+
+    size = args.out.stat().st_size
+    print(f"  ran      {SCRIPT.name} on {args.payload.name}")
+    print(f"  rendered {page.relative_to(ROOT)}")
+    print(f"  shot     {args.out.relative_to(ROOT)}  ({size:,} bytes)")
     return 0
 
 

@@ -1,0 +1,40 @@
+{
+  "target": "DevOps Engineer",
+  "requirements": ["Linux", "Docker", "CI/CD", "Bash", "Git", "Kubernetes", "AWS", "Terraform"],
+  "skills": [
+    {"name": "Linux", "status": "held", "proficiency": "advanced",
+     "evidence": "Administered the Linux fleet for three years"},
+    {"name": "Docker", "status": "held", "proficiency": "intermediate",
+     "evidence": "Containerised the billing services"},
+    {"name": "Jenkins", "status": "held", "proficiency": "intermediate",
+     "evidence": "Maintained the Jenkins build pipelines",
+     "demonstrates": ["CI/CD"]},
+    {"name": "Bash", "status": "held", "proficiency": "advanced",
+     "evidence": "Wrote the deployment and backup scripts in bash"},
+    {"name": "Git", "status": "held", "proficiency": "intermediate",
+     "evidence": "Listed under version control"},
+    {"name": "Kubernetes", "status": "learning", "evidence": "Under CURRENTLY LEARNING"},
+    {"name": "Terraform", "status": "learning", "evidence": "Under CURRENTLY LEARNING"},
+    {"name": "AWS", "status": "learning", "evidence": "Under CURRENTLY LEARNING"}
+  ],
+  "roadmap": {
+    "AWS": {
+      "weeks": 4, "priority": 1,
+      "why": "The cloud provider this team's infrastructure already runs on.",
+      "practice": "Put a static site on S3 and a small API behind Lambda, then tear both down."
+    },
+    "Kubernetes": {
+      "weeks": 4, "priority": 2,
+      "why": "The orchestration layer the production container workloads run on.",
+      "practice": "Run a two-service app on kind with a service and an ingress."
+    },
+    "Terraform": {
+      "weeks": 2, "priority": 3,
+      "why": "How this team declares its infrastructure as code.",
+      "practice": "Describe a small environment in Terraform and rebuild it twice."
+    }
+  },
+  "considered_and_rejected": [
+    {"text": "the R&D team", "why": "not the R language"}
+  ]
+}
